@@ -87,6 +87,15 @@ Rollback: `./deploy.sh <previous-sha>`; migrations must be backward compatible (
 `docs/operations.md`), otherwise restore the pre-deploy backup.
 Update the repo files on the server (`git pull`) when `compose.prod.yml` or the Caddyfile changed.
 
+Continuous deployment from CI (`deploy` job in `ci.yml`): set the repository secrets `DEPLOY_HOST`, `DEPLOY_USER`,
+`DEPLOY_SSH_KEY` (a dedicated key, not your own) and `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan <host>`), and allow port 22
+from `0.0.0.0/0` (runners use changing addresses). Keep the server checkout a git clone, e.g. a sparse one with only
+`deploy/` (`git sparse-checkout set --no-cone /deploy/`), so each deploy also fast-forwards `compose.prod.yml`, the
+Caddyfile and `deploy.sh` to the deployed commit; `.env.prod` is git-ignored and stays. Recommended: pin the CI key in
+`authorized_keys` with `restrict,command="<wrapper>"`, where the wrapper accepts only
+`sh -s -- '<path>' '<40-hex sha>'`, updates the clone to that SHA and runs `deploy.sh` (it ignores the script on stdin),
+so a leaked key can only redeploy commits from `main`.
+
 ## 6. Backups and restore drill
 
 The `backup` container runs daily at `BACKUP_TIME_UTC` (default 02:15 UTC): `pg_dump -Fc` (verified with
