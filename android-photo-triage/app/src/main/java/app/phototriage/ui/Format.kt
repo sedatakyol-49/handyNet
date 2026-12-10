@@ -1,0 +1,35 @@
+package app.phototriage.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import app.phototriage.R
+import app.phototriage.media.SourceKind
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+@Composable
+@ReadOnlyComposable
+fun currentLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+
+@Composable
+@ReadOnlyComposable
+fun formatDaySec(epochSec: Long): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale())
+        .format(Instant.ofEpochSecond(epochSec).atZone(ZoneId.systemDefault()))
+
+@Composable
+@ReadOnlyComposable
+fun sourceLabel(kind: SourceKind): String = stringResource(
+    when (kind) {
+        SourceKind.CAMERA -> R.string.source_camera
+        SourceKind.WHATSAPP -> R.string.source_whatsapp
+        SourceKind.SCREENSHOTS -> R.string.source_screenshots
+        SourceKind.DOWNLOADS -> R.string.source_downloads
+        SourceKind.OTHER -> R.string.source_other
+    }
+)

@@ -1,0 +1,170 @@
+package app.phototriage.media
+
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.IntentSender
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.provider.MediaStore
+import android.provider.MediaStore.MediaColumns
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+/** Read access to the images the app may see (all, or only the user-selected ones). */
+interface MediaSource {
+    suspend fun maxId(): Long
+    /** Ids matching [selection], newest DATE_ADDED first. */
+    suspend fun queryIds(selection: MediaSelection): List<Long>
+    /** Items for [ids] that are still visible (not deleted/trashed), in the order of [ids]. */
+    suspend fun loadItems(ids: List<Long>): List<MediaItem>
+    fun uriFor(id: Long): Uri
+}
+
+/** Copies into the backup album. */
+interface AlbumWriter {
+    suspend fun exists(uri: String): Boolean
+    /** Copies the original bytes. Throws on failure and leaves no partial file behind. */
+    suspend fun copyToAlbum(item: MediaItem): AlbumCopy
+}
+
+data class AlbumCopy(val uri: String, val displayName: String)
+
+fun interface TrashRequester {
+    /** The system confirmation for moving [uris] to the trash (MediaStore.createTrashRequest). */
+    fun create(uris: List<Uri>): IntentSender
+}
+
+internal val ITEM_PROJECTION = arrayOf(
+    MediaColumns._ID,
+    MediaColumns.DISPLAY_NAME,
+    MediaColumns.RELATIVE_PATH,
+    MediaColumns.MIME_TYPE,
+    MediaColumns.SIZE,
+    MediaColumns.DATE_ADDED,
+    MediaColumns.DATE_TAKEN,
+    MediaColumns.BUCKET_DISPLAY_NAME,
+)
+
+internal fun Cursor.toItem(uriFor: (Long) -> Uri): MediaItem {
+    val id = getLong(0)
+    val path = getString(2)
+    return MediaItem(
+        id = id,
+        uri = uriFor(id),
+        displayName = getString(1),
+        relativePath = path,
+        mimeType = getString(3),
+        size = if (isNull(4)) 0L else getLong(4),
+        dateAdded = if (isNull(5)) 0L else getLong(5),
+        dateTaken = if (isNull(6)) 0L else getLong(6),
+        source = SourceKind.classify(path, getString(7)),
+    )
+}
+
+class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
+    private val collection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+    override fun uriFor(id: Long): Uri = ContentUris.withAppendedId(collection, id)
+
+    override suspend fun maxId(): Long = withContext(Dispatchers.IO) {
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaColumns._ID} DESC")
+            putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+        }
+        resolver.query(collection, arrayOf(MediaColumns._ID), args, null)?.use {
+            if (it.moveToFirst()) it.getLong(0) else 0L
+        } ?: 0L
+    }
+
+    override suspend fun queryIds(selection: MediaSelection): List<Long> = withContext(Dispatchers.IO) {
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.sql)
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selection.args)
+            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaQueries.SORT)
+        }
+        val out = ArrayList<Long>()
+        resolver.query(collection, arrayOf(MediaColumns._ID), args, null)?.use { c ->
+            while (c.moveToNext()) out += c.getLong(0)
+        }
+        out
+    }
+
+    override suspend fun loadItems(ids: List<Long>): List<MediaItem> = withContext(Dispatchers.IO) {
+        if (ids.isEmpty()) return@withContext emptyList()
+        val byId = HashMap<Long, MediaItem>(ids.size)
+        for (chunk in ids.chunked(400)) {
+            val sel = "${MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
+            resolver.query(collection, ITEM_PROJECTION, sel, chunk.map { it.toString() }.toTypedArray(), null)
+                ?.use { c -> while (c.moveToNext()) c.toItem(::uriFor).let { byId[it.id] = it } }
+        }
+        ids.mapNotNull { byId[it] }
+    }
+}
+
+class MediaStoreAlbumWriter(private val resolver: ContentResolver) : AlbumWriter {
+    private val insertCollection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    private val readCollection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+
+    override suspend fun exists(uri: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            resolver.query(Uri.parse(uri), arrayOf(MediaColumns._ID), null, null)?.use { it.count > 0 } ?: false
+        }.getOrDefault(false)
+    }
+
+    private fun namesInAlbum(): Set<String> {
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaColumns.RELATIVE_PATH} = ?")
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(MediaQueries.BACKUP_RELATIVE_PATH))
+            // Include unfinished and trashed copies: their names are still taken on disk.
+            putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+        }
+        val names = HashSet<String>()
+        resolver.query(readCollection, arrayOf(MediaColumns.DISPLAY_NAME), args, null)?.use { c ->
+            while (c.moveToNext()) c.getString(0)?.let(names::add)
+        }
+        return names
+    }
+
+    override suspend fun copyToAlbum(item: MediaItem): AlbumCopy = withContext(Dispatchers.IO) {
+        val fallbackExt = when (item.mimeType) {
+            "image/png" -> ".png"; "image/webp" -> ".webp"; "image/heic", "image/heif" -> ".heic"; "image/gif" -> ".gif"
+            else -> ".jpg"
+        }
+        val desired = item.displayName?.takeIf { it.isNotBlank() } ?: "IMG_${item.id}$fallbackExt"
+        val name = BackupNames.unique(desired, namesInAlbum())
+        val values = ContentValues().apply {
+            put(MediaColumns.DISPLAY_NAME, name)
+            put(MediaColumns.MIME_TYPE, item.mimeType ?: "image/jpeg")
+            put(MediaColumns.RELATIVE_PATH, MediaQueries.BACKUP_RELATIVE_PATH)
+            // Hidden from other apps until the copy is complete.
+            put(MediaColumns.IS_PENDING, 1)
+        }
+        val target = resolver.insert(insertCollection, values) ?: throw IOException("insert failed")
+        try {
+            // Byte-for-byte copy: no re-compression, EXIF stays intact.
+            val copied = (resolver.openInputStream(item.uri) ?: throw IOException("cannot read source")).use { input ->
+                (resolver.openOutputStream(target, "w") ?: throw IOException("cannot write target")).use { out ->
+                    input.copyTo(out, 64 * 1024)
+                }
+            }
+            if (item.size > 0 && copied != item.size) throw IOException("incomplete copy $copied/${item.size}")
+            resolver.update(target, ContentValues().apply { put(MediaColumns.IS_PENDING, 0) }, null, null)
+            val finalName = resolver.query(target, arrayOf(MediaColumns.DISPLAY_NAME), null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: name
+            AlbumCopy(target.toString(), finalName)
+        } catch (t: Throwable) {
+            // Never leave a broken or half-written file in the album.
+            runCatching { resolver.delete(target, null, null) }
+            throw t
+        }
+    }
+}
+
+class MediaStoreTrashRequester(private val resolver: ContentResolver) : TrashRequester {
+    override fun create(uris: List<Uri>): IntentSender =
+        MediaStore.createTrashRequest(resolver, uris, true).intentSender
+}

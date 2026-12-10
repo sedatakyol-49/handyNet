@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Foto-Sichter</string>
+    <string name="backup_album_name">Zu sichern</string>
+
+    <string name="lang_system">Systemsprache</string>
+
+    <string name="action_continue">Weiter</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_ok">OK</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="action_settings">Einstellungen</string>
+    <string name="action_open_settings">App-Einstellungen öffnen</string>
+
+    <string name="onb_welcome_title">Neue Fotos täglich sichten</string>
+    <string name="onb_welcome_body">Fotos aus WhatsApp, Kamera, Screenshots und Downloads sammeln sich schnell. Sieh sie hier durch und entscheide für jedes:</string>
+    <string name="onb_decision_trash">In den Papierkorb: Android fragt nach Bestätigung. Aus dem Papierkorb kannst du eine Zeit lang wiederherstellen.</string>
+    <string name="onb_decision_keep">Auf dem Handy behalten: Das Original bleibt, wo es ist.</string>
+    <string name="onb_decision_backup">Für Backup vorbereiten: Eine Kopie kommt ins Album „%1$s“.</string>
+    <string name="onb_copy_note_title">Hinweis: zweite Kopie</string>
+    <string name="onb_copy_note">„Für Backup vorbereiten“ legt auf diesem Handy eine zweite Kopie im Ordner Pictures/%1$s an. Die Kopie belegt Speicherplatz. Das Original bleibt im Kamera- oder WhatsApp-Ordner. Die App selbst lädt nichts hoch.</string>
+    <string name="onb_start_title">Wo anfangen?</string>
+    <string name="onb_start_today">Ab heute starten</string>
+    <string name="onb_start_today_desc">Empfohlen. Nur Fotos, die ab heute hinzukommen. Dein altes Archiv bleibt außen vor.</string>
+    <string name="onb_start_archive">Auch einen alten Zeitraum sichten</string>
+    <string name="onb_start_archive_desc">Wähle Start- und Endtag. Fotos, die in diesem Zeitraum hinzugefügt wurden, erscheinen auch.</string>
+    <string name="onb_pick_range">Tage wählen</string>
+    <string name="range_value">%1$s – %2$s</string>
+    <string name="onb_permission_title">Zugriff auf deine Fotos</string>
+    <string name="onb_permission_body">Die App muss deine Fotos lesen, um sie hier zu zeigen. Nichts verlässt dein Handy.</string>
+    <string name="onb_permission_partial_hint">Ab Android 14 kannst du auch nur ausgewählte Fotos freigeben.</string>
+    <string name="onb_permission_button">Fotozugriff erlauben</string>
+    <string name="onb_permission_denied">Ohne Fotozugriff kann die App nichts anzeigen. Du kannst ihn in den App-Einstellungen erlauben.</string>
+    <string name="onb_start">Los geht’s</string>
+
+    <string name="home_title">Sichten</string>
+    <plurals name="photos_to_review">
+        <item quantity="one">%d Foto zu sichten</item>
+        <item quantity="other">%d Fotos zu sichten</item>
+    </plurals>
+    <string name="home_period_since">Hinzugefügt seit %1$s</string>
+    <string name="home_all_done_title">Alles erledigt</string>
+    <string name="home_all_done_body">Keine Fotos zu sichten. Neue erscheinen hier.</string>
+    <plurals name="new_photos_arrived">
+        <item quantity="one">%d neues Foto</item>
+        <item quantity="other">%d neue Fotos</item>
+    </plurals>
+    <string name="home_show_new">Zeigen</string>
+    <string name="partial_banner">Nur freigegebene Fotos werden gezeigt</string>
+    <string name="partial_expand">Mehr freigeben</string>
+    <string name="no_access_title">Kein Fotozugriff</string>
+    <string name="no_access_body">Erlaube den Fotozugriff, um deine Fotos zu sichten.</string>
+    <string name="home_hint_long_press">Lange drücken für Mehrfachauswahl</string>
+    <plurals name="keep_rest_button">
+        <item quantity="one">Rest auf Handy behalten (%d)</item>
+        <item quantity="other">Rest auf Handy behalten (%d)</item>
+    </plurals>
+    <string name="keep_rest_confirm_title">Rest behalten?</string>
+    <plurals name="keep_rest_confirm_body">
+        <item quantity="one">%d Foto dieser Sichtung bleibt auf dem Handy und gilt als gesichtet. Gerade neu eintreffende Fotos sind nicht dabei.</item>
+        <item quantity="other">%d Fotos dieser Sichtung bleiben auf dem Handy und gelten als gesichtet. Gerade neu eintreffende Fotos sind nicht dabei.</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%d ausgewählt</item>
+        <item quantity="other">%d ausgewählt</item>
+    </plurals>
+    <string name="select_all">Alle wählen</string>
+    <string name="clear_selection">Auswahl aufheben</string>
+    <string name="action_trash">In den Papierkorb</string>
+    <string name="action_keep">Auf Handy behalten</string>
+    <string name="action_backup">Für Backup vorbereiten</string>
+    <string name="source_camera">Kamera</string>
+    <string name="source_whatsapp">WhatsApp</string>
+    <string name="source_screenshots">Screenshots</string>
+    <string name="source_downloads">Downloads</string>
+    <string name="source_other">Sonstige</string>
+    <string name="cd_selected">Ausgewählt</string>
+    <string name="cd_photo">Foto, %1$s</string>
+
+    <plurals name="msg_trashed">
+        <item quantity="one">%d Foto in den Papierkorb verschoben</item>
+        <item quantity="other">%d Fotos in den Papierkorb verschoben</item>
+    </plurals>
+    <string name="msg_trash_cancelled">Abgebrochen. Die Fotos warten weiter.</string>
+    <plurals name="msg_kept">
+        <item quantity="one">%d Foto auf dem Handy behalten</item>
+        <item quantity="other">%d Fotos auf dem Handy behalten</item>
+    </plurals>
+    <plurals name="msg_backup_added">
+        <item quantity="one">%1$d Foto zum Album „%2$s“ hinzugefügt</item>
+        <item quantity="other">%1$d Fotos zum Album „%2$s“ hinzugefügt</item>
+    </plurals>
+    <plurals name="msg_backup_already">
+        <item quantity="one">%d Foto war schon im Album</item>
+        <item quantity="other">%d Fotos waren schon im Album</item>
+    </plurals>
+    <plurals name="msg_backup_failed">
+        <item quantity="one">%d Foto konnte nicht kopiert werden und bleibt in der Liste.</item>
+        <item quantity="other">%d Fotos konnten nicht kopiert werden und bleiben in der Liste.</item>
+    </plurals>
+    <string name="error_storage_full">Nicht genug freier Speicher für die Kopie.</string>
+    <string name="error_load">Fotos konnten nicht geladen werden.</string>
+    <string name="error_trash_unavailable">Der Papierkorb-Dialog konnte nicht geöffnet werden.</string>
+
+    <string name="first_check_title">Erster Test mit 2 Fotos</string>
+    <string name="first_check_body">Mach zwei neue Fotos. Behalte eins auf dem Handy, bereite das andere für das Backup vor. Prüfe dann in der Cloud, dass nur das zweite ankommt.</string>
+    <string name="first_check_step_keep">Ein Foto auf dem Handy behalten</string>
+    <string name="first_check_step_backup">Ein Foto für Backup vorbereitet</string>
+    <string name="first_check_how">So prüfst du es</string>
+    <string name="first_check_dismiss">Ausblenden</string>
+
+    <string name="viewer_position">%1$d / %2$d</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_reminder">Tägliche Erinnerung</string>
+    <string name="settings_reminder_desc">Etwa einmal täglich zur gewählten Zeit, nur wenn Fotos warten.</string>
+    <string name="settings_reminder_time">Uhrzeit: %1$s</string>
+    <string name="settings_reminder_change_time">Uhrzeit ändern</string>
+    <string name="settings_notif_denied">Benachrichtigungen sind nicht erlaubt. Erlaube sie in den App-Einstellungen, um erinnert zu werden.</string>
+    <string name="time_picker_title">Uhrzeit der Erinnerung</string>
+    <string name="settings_review_range">Sichtungszeitraum</string>
+    <string name="settings_start_date">Tägliche Sichtung: Fotos hinzugefügt seit %1$s</string>
+    <string name="settings_archive">Alter Zeitraum: %1$s</string>
+    <string name="settings_archive_none">Kein alter Zeitraum gewählt</string>
+    <string name="settings_archive_pick">Alten Zeitraum sichten</string>
+    <string name="settings_archive_remove">Alten Zeitraum entfernen</string>
+    <string name="settings_album">Backup-Album</string>
+    <string name="settings_album_desc">Kopien kommen ins Album „%1$s“ (Ordner Pictures/%2$s). Der Ordner bleibt in jeder Sprache gleich.</string>
+    <string name="settings_backup_guide">Backup einrichten</string>
+    <string name="settings_access">Fotozugriff</string>
+    <string name="access_full">Alle Fotos</string>
+    <string name="access_partial">Nur ausgewählte Fotos</string>
+    <string name="access_none">Kein Zugriff</string>
+
+    <string name="notif_channel_name">Tägliche Erinnerung</string>
+    <string name="notif_channel_desc">Meldet sich, wenn neue Fotos auf die Sichtung warten.</string>
+    <string name="notif_title">Fotos zu sichten</string>
+    <plurals name="notif_text">
+        <item quantity="one">%d Foto wartet auf dich</item>
+        <item quantity="other">%d Fotos warten auf dich</item>
+    </plurals>
+
+    <string name="guide_title">Backup einrichten</string>
+    <string name="guide_intro">Diese App sortiert nur Fotos auf deinem Handy. Die gewählten Fotos legt sie ins Album „%1$s“ (Ordner Pictures/%2$s). Das Hochladen in die Cloud übernimmt dein Foto-Backup-Dienst, falls du ihn einrichtest.</string>
+    <string name="guide_copy_title">Zweite Kopie auf dem Handy</string>
+    <string name="guide_copy_body">Jedes vorbereitete Foto gibt es dann zweimal: das Original und die Kopie im Album. Die Kopie belegt Speicherplatz. Die App löscht das Original nie.</string>
+    <string name="guide_step1_title">1. Aktive Backup-Dienste prüfen</string>
+    <string name="guide_step1_body">Öffne die Backup-Einstellungen der Foto-Apps auf deinem Handy, zum Beispiel Google Fotos oder Samsung Galerie (OneDrive). Schau, welche automatisch sichern.</string>
+    <string name="guide_step2_title">2. Automatisch gesicherte Alben prüfen</string>
+    <string name="guide_step2_body">Werden Kamera, WhatsApp Images, Screenshots oder Download automatisch gesichert, landen diese Fotos ohnehin in der Cloud. Schalte sie aus, wenn dein Dienst das erlaubt.</string>
+    <string name="guide_step3_title">3. Nur das Backup-Album synchronisieren, falls möglich</string>
+    <string name="guide_step3_body">Schalte die Sicherung nur für den Ordner „%1$s“ ein. In Backup-Apps erscheint er unter diesem Ordnernamen.</string>
+    <string name="guide_gphotos_title">Google Fotos</string>
+    <string name="guide_gphotos_body">Profilbild → Google Fotos-Einstellungen → Sicherung → Geräteordner sichern: „%1$s“ einschalten. In vielen Versionen wird der Kamera-Ordner bei aktiver Sicherung immer gesichert und lässt sich nicht einzeln ausschalten. Dann ist es nicht möglich, nur dieses Album zu sichern.</string>
+    <string name="guide_samsung_title">Samsung Galerie</string>
+    <string name="guide_samsung_body">Galerie → Menü → Einstellungen → mit Cloud / OneDrive synchronisieren (Namen je nach One UI-Version). Manche Versionen erlauben die Auswahl der Alben, andere synchronisieren alles. Ohne Albumauswahl ist dort keine Sicherung nur dieses Albums möglich.</string>
+    <string name="guide_whatsapp_title">WhatsApp-Chat-Backup</string>
+    <string name="guide_whatsapp_body">WhatsApp → Einstellungen → Chats → Chat-Backup ist eine eigene Einstellung. Es kann Fotos und Videos aus Chats in sein eigenes Backup aufnehmen. Diese App ändert daran nichts.</string>
+    <string name="guide_limits_title">Was diese App nicht tut</string>
+    <string name="guide_limits_body">Sie ändert oder überwacht keine Einstellungen anderer Apps und sieht nicht, ob ein Foto in der Cloud angekommen ist. Deshalb heißt es „zum Album hinzugefügt“ und nicht „in der Cloud gesichert“.</string>
+    <string name="guide_no_album_option">Hat dein Handy keine Option, nur ein Album zu sichern, funktioniert das lokale Sortieren trotzdem: Papierkorb, Behalten und die Albumkopie brauchen keine Cloud.</string>
+    <string name="guide_check_title">Erster Test mit zwei Fotos</string>
+    <string name="guide_check_step1">Mach mit der Kamera zwei neue Fotos.</string>
+    <string name="guide_check_step2">Markiere in dieser App das erste mit „%1$s“ und das zweite mit „%2$s“.</string>
+    <string name="guide_check_step3">Verbinde dich mit WLAN, öffne deine Backup-App und warte, bis sie die Sicherung als abgeschlossen meldet.</string>
+    <string name="guide_check_step4">Öffne am Computer die Website deines Dienstes (zum Beispiel photos.google.com oder onedrive.live.com) und melde dich mit demselben Konto an.</string>
+    <string name="guide_check_step5">Sieh dir die neuesten Fotos an: Nur das zweite Foto sollte da sein, genau einmal.</string>
+    <string name="guide_check_step6">Ist auch das erste Foto da, wird noch ein Quellalbum (zum Beispiel Kamera) gesichert. Fehlt das zweite, ist die Album-Synchronisierung noch nicht aktiv.</string>
+    <string name="guide_open_gphotos">Google Fotos öffnen</string>
+    <string name="guide_open_gallery">Samsung Galerie öffnen</string>
+</resources>

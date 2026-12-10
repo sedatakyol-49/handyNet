@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Adaptive icon folder: AAPT only picks it up with the v26 qualifier. -->
+    <issue id="ObsoleteSdkInt" severity="ignore" />
+    <!-- Versions are pinned to a combination verified to build here. -->
+    <issue id="GradleDependency" severity="ignore" />
+</lint>
