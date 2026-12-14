@@ -37,6 +37,10 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
+    // Compress the code inside the APK: 31 MB -> ~10 MB, same app. Keeps it under file-size limits when sharing.
+    packaging {
+        dex { useLegacyPackaging = true }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
