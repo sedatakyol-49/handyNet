@@ -13,33 +13,18 @@
     <string name="action_settings">Einstellungen</string>
     <string name="action_open_settings">App-Einstellungen öffnen</string>
 
-    <string name="onb_welcome_title">Neue Fotos täglich sichten</string>
-    <string name="onb_welcome_body">Fotos aus WhatsApp, Kamera, Screenshots und Downloads sammeln sich schnell. Sieh sie hier durch und entscheide für jedes:</string>
-    <string name="onb_decision_trash">In den Papierkorb: Android fragt nach Bestätigung. Aus dem Papierkorb kannst du eine Zeit lang wiederherstellen.</string>
-    <string name="onb_decision_keep">Auf dem Handy behalten: Das Original bleibt, wo es ist.</string>
-    <string name="onb_decision_backup">Für Backup vorbereiten: Eine Kopie kommt ins Album „%1$s“.</string>
-    <string name="onb_copy_note_title">Hinweis: zweite Kopie</string>
-    <string name="onb_copy_note">„Für Backup vorbereiten“ legt auf diesem Handy eine zweite Kopie im Ordner Pictures/%1$s an. Die Kopie belegt Speicherplatz. Das Original bleibt im Kamera- oder WhatsApp-Ordner. Die App selbst lädt nichts hoch.</string>
-    <string name="onb_start_title">Wo anfangen?</string>
-    <string name="onb_start_today">Ab heute starten</string>
-    <string name="onb_start_today_desc">Empfohlen. Nur Fotos, die ab heute hinzukommen. Dein altes Archiv bleibt außen vor.</string>
-    <string name="onb_start_archive">Auch einen alten Zeitraum sichten</string>
-    <string name="onb_start_archive_desc">Wähle Start- und Endtag. Fotos, die in diesem Zeitraum hinzugefügt wurden, erscheinen auch.</string>
-    <string name="onb_pick_range">Tage wählen</string>
-    <string name="range_value">%1$s – %2$s</string>
-    <string name="onb_permission_title">Zugriff auf deine Fotos</string>
-    <string name="onb_permission_body">Die App muss deine Fotos lesen, um sie hier zu zeigen. Nichts verlässt dein Handy.</string>
-    <string name="onb_permission_partial_hint">Ab Android 14 kannst du auch nur ausgewählte Fotos freigeben.</string>
+    <string name="onb_welcome_title">Fotos sichten</string>
+    <string name="onb_decision_trash">Kommt nach deiner Bestätigung in den Papierkorb.</string>
+    <string name="onb_decision_keep">Bleibt, wo es ist.</string>
+    <string name="onb_decision_backup">Eine Kopie kommt ins Album „%1$s“ (belegt zusätzlichen Speicher).</string>
     <string name="onb_permission_button">Fotozugriff erlauben</string>
-    <string name="onb_permission_denied">Ohne Fotozugriff kann die App nichts anzeigen. Du kannst ihn in den App-Einstellungen erlauben.</string>
-    <string name="onb_start">Los geht’s</string>
+    <string name="onb_permission_denied">Ohne Fotozugriff kann nichts angezeigt werden.</string>
 
     <string name="home_title">Sichten</string>
     <plurals name="photos_to_review">
         <item quantity="one">%d Foto zu sichten</item>
         <item quantity="other">%d Fotos zu sichten</item>
     </plurals>
-    <string name="home_period_since">Hinzugefügt seit %1$s</string>
     <string name="home_all_done_title">Alles erledigt</string>
     <string name="home_all_done_body">Keine Fotos zu sichten. Neue erscheinen hier.</string>
     <plurals name="new_photos_arrived">
@@ -51,7 +36,6 @@
     <string name="partial_expand">Mehr freigeben</string>
     <string name="no_access_title">Kein Fotozugriff</string>
     <string name="no_access_body">Erlaube den Fotozugriff, um deine Fotos zu sichten.</string>
-    <string name="home_hint_long_press">Lange drücken für Mehrfachauswahl</string>
     <plurals name="keep_rest_button">
         <item quantity="one">Rest auf Handy behalten (%d)</item>
         <item quantity="other">Rest auf Handy behalten (%d)</item>
@@ -103,13 +87,6 @@
     <string name="error_load">Fotos konnten nicht geladen werden.</string>
     <string name="error_trash_unavailable">Der Papierkorb-Dialog konnte nicht geöffnet werden.</string>
 
-    <string name="first_check_title">Erster Test mit 2 Fotos</string>
-    <string name="first_check_body">Mach zwei neue Fotos. Behalte eins auf dem Handy, bereite das andere für das Backup vor. Prüfe dann in der Cloud, dass nur das zweite ankommt.</string>
-    <string name="first_check_step_keep">Ein Foto auf dem Handy behalten</string>
-    <string name="first_check_step_backup">Ein Foto für Backup vorbereitet</string>
-    <string name="first_check_how">So prüfst du es</string>
-    <string name="first_check_dismiss">Ausblenden</string>
-
     <string name="viewer_position">%1$d / %2$d</string>
 
     <string name="settings_title">Einstellungen</string>
@@ -120,12 +97,6 @@
     <string name="settings_reminder_change_time">Uhrzeit ändern</string>
     <string name="settings_notif_denied">Benachrichtigungen sind nicht erlaubt. Erlaube sie in den App-Einstellungen, um erinnert zu werden.</string>
     <string name="time_picker_title">Uhrzeit der Erinnerung</string>
-    <string name="settings_review_range">Sichtungszeitraum</string>
-    <string name="settings_start_date">Tägliche Sichtung: Fotos hinzugefügt seit %1$s</string>
-    <string name="settings_archive">Alter Zeitraum: %1$s</string>
-    <string name="settings_archive_none">Kein alter Zeitraum gewählt</string>
-    <string name="settings_archive_pick">Alten Zeitraum sichten</string>
-    <string name="settings_archive_remove">Alten Zeitraum entfernen</string>
     <string name="settings_album">Backup-Album</string>
     <string name="settings_album_desc">Kopien kommen ins Album „%1$s“ (Ordner Pictures/%2$s). Der Ordner bleibt in jeder Sprache gleich.</string>
     <string name="settings_backup_guide">Backup einrichten</string>
@@ -170,4 +141,10 @@
     <string name="guide_check_step6">Ist auch das erste Foto da, wird noch ein Quellalbum (zum Beispiel Kamera) gesichert. Fehlt das zweite, ist die Album-Synchronisierung noch nicht aktiv.</string>
     <string name="guide_open_gphotos">Google Fotos öffnen</string>
     <string name="guide_open_gallery">Samsung Galerie öffnen</string>
+    <string name="period_new">Neu</string>
+    <string name="period_today">Heute</string>
+    <string name="period_yesterday">Gestern</string>
+    <string name="period_pick">Datum wählen</string>
+    <string name="filter_all">Alle</string>
+    <string name="empty_day">An diesem Tag gibt es keine Fotos zu sichten.</string>
 </resources>

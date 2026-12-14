@@ -3,6 +3,18 @@ package app.phototriage.ui.review
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.rememberDatePickerState
+import app.phototriage.media.SourceKind
+import app.phototriage.review.Period
+import app.phototriage.ui.formatEpochDay
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +94,6 @@ import app.phototriage.R
 import app.phototriage.access.AccessLevel
 import app.phototriage.media.MediaItem
 import app.phototriage.media.Thumb
-import app.phototriage.ui.formatDaySec
 import app.phototriage.ui.sourceLabel
 import coil.compose.AsyncImage
 
@@ -101,7 +112,8 @@ open class ReviewActions {
     open fun openAppSettings() {}
     open fun openSettings() {}
     open fun openGuide() {}
-    open fun hideFirstCheck() {}
+    open fun setPeriod(period: Period) {}
+    open fun setSource(source: SourceKind?) {}
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,7 +143,7 @@ fun ReviewContent(
             )
         },
         bottomBar = {
-            if (state.access != AccessLevel.NONE && (state.selecting || state.remaining.isNotEmpty())) {
+            if (state.access != AccessLevel.NONE && !state.loading && (state.selecting || state.remaining.isNotEmpty())) {
                 ReviewBottomBar(state, actions, onKeepRest = { confirmKeepRest = true })
             }
         },
@@ -197,7 +209,7 @@ private fun ReviewGrid(
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
         } else if (state.remaining.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone() }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone(day = state.period is Period.Day) }
         } else {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 val item = items[index]
@@ -205,7 +217,7 @@ private fun ReviewGrid(
                     PhotoCell(
                         item = item,
                         selected = item.id in state.selection,
-                        selecting = state.selecting,
+                        onToggle = { actions.toggle(item.id) },
                         onClick = { if (state.selecting) actions.toggle(item.id) else actions.open(item.id) },
                         onLongClick = { actions.toggle(item.id) },
                         thumbnail = thumbnail,
@@ -219,43 +231,102 @@ private fun ReviewGrid(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Header(state: ReviewUiState, actions: ReviewActions) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var pickDate by rememberSaveable { mutableStateOf(false) }
+    val today = state.todayEpochDay
+    val period = state.period
+    val customDay = (period as? Period.Day)?.epochDay?.takeIf { it != today && it != today - 1 }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // 1) Which day?
+        ChipRow {
+            Chip(stringResource(R.string.period_new), period == Period.New) { actions.setPeriod(Period.New) }
+            Chip(stringResource(R.string.period_today), period == Period.Day(today)) { actions.setPeriod(Period.Day(today)) }
+            Chip(stringResource(R.string.period_yesterday), period == Period.Day(today - 1)) { actions.setPeriod(Period.Day(today - 1)) }
+            Chip(
+                label = if (customDay != null) formatEpochDay(customDay) else stringResource(R.string.period_pick),
+                selected = customDay != null,
+                icon = Icons.Outlined.DateRange,
+            ) { pickDate = true }
+        }
         if (!state.loading) {
-            val n = state.remaining.size
+            val n = state.entries.size
             Text(
                 pluralStringResource(R.plurals.photos_to_review, n, n),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            if (state.access == AccessLevel.FULL && state.periodStartSec > 0) {
-                Text(
-                    stringResource(R.string.home_period_since, formatDaySec(state.periodStartSec)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // 2) From where?
+            val counts = state.sourceCounts
+            if (counts.isNotEmpty()) {
+                ChipRow {
+                    Chip("${stringResource(R.string.filter_all)} $n", state.sourceFilter == null) { actions.setSource(null) }
+                    counts.forEach { (kind, count) ->
+                        Chip("${sourceLabel(kind)} $count", state.sourceFilter == kind) { actions.setSource(kind) }
+                    }
+                }
+            }
+        }
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.access == AccessLevel.PARTIAL) {
+                Banner(
+                    text = stringResource(R.string.partial_banner),
+                    action = stringResource(R.string.partial_expand),
+                    onAction = actions::requestAccess,
+                    container = MaterialTheme.colorScheme.tertiaryContainer,
+                    stacked = true,
+                )
+            }
+            if (state.newCount > 0) {
+                Banner(
+                    text = pluralStringResource(R.plurals.new_photos_arrived, state.newCount, state.newCount),
+                    action = stringResource(R.string.home_show_new),
+                    onAction = actions::showNew,
+                    container = MaterialTheme.colorScheme.secondaryContainer,
                 )
             }
         }
-        if (state.access == AccessLevel.PARTIAL) {
-            Banner(
-                text = stringResource(R.string.partial_banner),
-                action = stringResource(R.string.partial_expand),
-                onAction = actions::requestAccess,
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                stacked = true,
-            )
-        }
-        if (state.newCount > 0) {
-            Banner(
-                text = pluralStringResource(R.plurals.new_photos_arrived, state.newCount, state.newCount),
-                action = stringResource(R.string.home_show_new),
-                onAction = actions::showNew,
-                container = MaterialTheme.colorScheme.secondaryContainer,
-            )
-        }
-        if (state.showFirstCheck) FirstCheckCard(state, actions)
     }
+    if (pickDate) {
+        val todayUtc = today * 86_400_000L
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = ((period as? Period.Day)?.epochDay ?: today) * 86_400_000L,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayUtc
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { pickDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickDate = false
+                    picker.selectedDateMillis?.let { actions.setPeriod(Period.Day(it / 86_400_000L)) }
+                }) { Text(stringResource(R.string.action_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.action_cancel)) } },
+        ) { DatePicker(state = picker) }
+    }
+}
+
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) { content() }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Chip(label: String, selected: Boolean, icon: ImageVector? = null, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(18.dp)) } },
+    )
 }
 
 @Composable
@@ -279,42 +350,16 @@ private fun Banner(text: String, action: String, onAction: () -> Unit, container
 }
 
 @Composable
-private fun FirstCheckCard(state: ReviewUiState, actions: ReviewActions) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.first_check_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.first_check_body), style = MaterialTheme.typography.bodyMedium)
-            CheckLine(state.firstCheckKeepDone, stringResource(R.string.first_check_step_keep))
-            CheckLine(state.firstCheckBackupDone, stringResource(R.string.first_check_step_backup))
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = actions::hideFirstCheck) { Text(stringResource(R.string.first_check_dismiss)) }
-                TextButton(onClick = actions::openGuide) { Text(stringResource(R.string.first_check_how)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CheckLine(done: Boolean, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            if (done) Icons.Filled.CheckCircle else AppIcons.RadioUnchecked,
-            contentDescription = null,
-            tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(Modifier.size(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun AllDone() {
+private fun AllDone(day: Boolean) {
     Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(AppIcons.DoneAll, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(R.string.home_all_done_title), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.home_all_done_body), textAlign = TextAlign.Center)
+        if (day) {
+            Text(stringResource(R.string.empty_day), textAlign = TextAlign.Center)
+        } else {
+            Text(stringResource(R.string.home_all_done_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.home_all_done_body), textAlign = TextAlign.Center)
+        }
     }
 }
 
@@ -323,7 +368,7 @@ private fun AllDone() {
 private fun PhotoCell(
     item: MediaItem,
     selected: Boolean,
-    selecting: Boolean,
+    onToggle: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     thumbnail: @Composable (MediaItem, Modifier) -> Unit,
@@ -358,17 +403,22 @@ private fun PhotoCell(
                 .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
                 .padding(horizontal = 4.dp, vertical = 1.dp),
         )
-        if (selecting) {
-            Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) {
-                if (selected) {
-                    Icon(
-                        Icons.Filled.CheckCircle, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(26.dp).background(Color.White, CircleShape),
-                    )
-                } else {
-                    Box(Modifier.size(24.dp).clip(CircleShape).border(2.dp, Color.White, CircleShape))
-                }
+        // The circle is always there: tap it to select, no long-press needed.
+        Box(
+            Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape).clickable(onClick = onToggle),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) {
+                Icon(
+                    Icons.Filled.CheckCircle, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp).background(Color.White, CircleShape),
+                )
+            } else {
+                Box(
+                    Modifier.size(24.dp).clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, CircleShape),
+                )
             }
         }
     }
@@ -414,13 +464,6 @@ private fun ReviewBottomBar(state: ReviewUiState, actions: ReviewActions, onKeep
                     ) { actions.backup(sel) }
                 }
             } else {
-                Text(
-                    stringResource(R.string.home_hint_long_press),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-                    textAlign = TextAlign.Center,
-                )
                 val n = state.remaining.size
                 Button(
                     onClick = onKeepRest,

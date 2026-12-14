@@ -2,10 +2,8 @@ package app.phototriage
 
 import android.Manifest
 import android.app.Application
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -36,13 +34,8 @@ class AppFlowTest {
     @Test
     fun firstStart_inPhoneLanguage_thenReviewAndSettings() {
         val app = ApplicationProvider.getApplicationContext<PhotoTriageApp>()
-        compose.onNodeWithText("Yeni fotoğrafları her gün ayıkla").assertExists()
-        compose.onNodeWithText("Devam").performClick()
-        // "Start from today" is preselected.
-        compose.onNodeWithText("Bugünden başla").assertExists()
-        compose.onNode(hasText("Bugünden başla", substring = true) and isSelectable()).assertIsSelected()
-        compose.onNode(hasText("Eski bir dönemi de incele", substring = true) and isSelectable()).assertIsNotSelected()
-        compose.onNodeWithText("Devam").performClick()
+        // One page only: title, three lines, one button.
+        compose.onNodeWithText("Fotoğraflarını ayıkla").assertExists()
         compose.onNodeWithText("Fotoğraf erişimine izin ver").performClick()
         compose.waitForIdle()
 
@@ -53,7 +46,13 @@ class AppFlowTest {
         compose.onNodeWithText("İncelenecek 0 fotoğraf").assertExists()
         compose.onNodeWithText("Hepsi tamam").assertExists()
         assertTrue(app.settings.current.onboarded)
-        assertTrue(app.settings.current.archiveStartSec == null)
+        // Date buttons: "Yeni" is the default; picking "Bugün" still lists (nothing here).
+        compose.onNodeWithText("Yeni").assertIsSelected()
+        compose.onNodeWithText("Dün").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Bu tarihte incelenecek fotoğraf yok.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Dün").assertIsSelected()
 
         compose.onNodeWithContentDescription("Ayarlar").performClick()
         compose.onNodeWithText("Sistem dili").assertExists()

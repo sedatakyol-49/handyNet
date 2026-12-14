@@ -2,6 +2,7 @@ package app.phototriage
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -26,10 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.phototriage.access.AccessLevel
+import app.phototriage.media.MediaEntry
 import app.phototriage.media.MediaItem
+import app.phototriage.review.Period
 import app.phototriage.media.SourceKind
 import app.phototriage.ui.PhotoTriageTheme
 import app.phototriage.ui.guide.GuideScreen
+import app.phototriage.ui.onboarding.OnboardingScreen
 import app.phototriage.ui.review.ReviewActions
 import app.phototriage.ui.review.ReviewContent
 import app.phototriage.ui.review.ReviewUiState
@@ -77,14 +81,17 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
     }
     private val colors = listOf(0xFF8DB596, 0xFFE3B778, 0xFF7FA7C9, 0xFFC98A7F, 0xFFA28FC9, 0xFF9CC9B7, 0xFFC9C17F, 0xFF7FC9C4, 0xFFB5A08D)
 
+    // 28 photos: 12 WhatsApp, 9 camera, 4 screenshots, 2 downloads, 1 other.
+    private val sampleEntries = (List(12) { SourceKind.WHATSAPP } + List(9) { SourceKind.CAMERA } + List(4) { SourceKind.SCREENSHOTS } +
+        List(2) { SourceKind.DOWNLOADS } + SourceKind.OTHER).mapIndexed { i, k -> MediaEntry(i + 1L, k) }
+
     private val baseState = ReviewUiState(
         access = AccessLevel.PARTIAL,
         loading = false,
-        remaining = (1L..28L).toList(),
+        entries = sampleEntries,
+        remaining = sampleEntries.map { it.id },
         newCount = 3,
-        periodStartSec = 1_796_860_800L,
-        showFirstCheck = true,
-        firstCheckKeepDone = true,
+        todayEpochDay = 20_797L,
     )
 
     @Composable
@@ -96,7 +103,9 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
         }
         val ctx = remember { base.createConfigurationContext(config) }
         val density = LocalDensity.current
+        val registryOwner = checkNotNull(LocalActivityResultRegistryOwner.current)
         CompositionLocalProvider(
+            LocalActivityResultRegistryOwner provides registryOwner,
             LocalContext provides ctx,
             LocalConfiguration provides config,
             LocalDensity provides Density(density.density, fontScale),
@@ -157,7 +166,7 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
 
     @Test
     fun multiSelect() {
-        review(baseState.copy(selection = setOf(1L, 2L, 3L), newCount = 0, showFirstCheck = false, access = AccessLevel.FULL))
+        review(baseState.copy(selection = setOf(1L, 2L, 3L), newCount = 0, access = AccessLevel.FULL, period = Period.Day(20_790L)))
         capture("multiselect")
         assertTextsFit(allowEllipsis = sourceLabels())
     }
@@ -174,6 +183,15 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
         }
         compose.waitForIdle()
         capture("viewer")
+        assertTextsFit()
+    }
+
+    @Test
+    fun onboarding() {
+        val application = androidx.test.core.app.ApplicationProvider.getApplicationContext<PhotoTriageApp>()
+        compose.setContent { Localized { OnboardingScreen(application) {} } }
+        compose.waitForIdle()
+        capture("onboarding")
         assertTextsFit()
     }
 

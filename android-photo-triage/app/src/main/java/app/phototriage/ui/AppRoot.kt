@@ -26,6 +26,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.phototriage.PhotoTriageApp
 import app.phototriage.R
 import app.phototriage.access.PhotoAccess
+import app.phototriage.media.SourceKind
+import app.phototriage.review.Period
 import app.phototriage.ui.guide.GuideScreen
 import app.phototriage.ui.onboarding.OnboardingScreen
 import app.phototriage.ui.review.ReviewActions
@@ -138,7 +140,8 @@ private fun NavHostContent(
                     override fun openAppSettings() = openAppSettings(context)
                     override fun openSettings() = nav.navigate("settings")
                     override fun openGuide() = nav.navigate("guide")
-                    override fun hideFirstCheck() = model.hideFirstCheck()
+                    override fun setPeriod(period: Period) = model.setPeriod(period)
+                    override fun setSource(source: SourceKind?) = model.setSourceFilter(source)
                 }
             }
             ReviewContent(state, items, actions, snackbar)

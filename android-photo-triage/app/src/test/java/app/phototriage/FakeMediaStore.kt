@@ -7,7 +7,10 @@ import android.provider.MediaStore.MediaColumns
 import app.phototriage.media.AlbumCopy
 import app.phototriage.media.AlbumWriter
 import app.phototriage.media.BackupNames
+import app.phototriage.media.ENTRY_PROJECTION
 import app.phototriage.media.ITEM_PROJECTION
+import app.phototriage.media.MediaEntry
+import app.phototriage.media.SourceKind
 import app.phototriage.media.MediaItem
 import app.phototriage.media.MediaQueries
 import app.phototriage.media.MediaSelection
@@ -73,9 +76,9 @@ class FakeMediaStore : MediaSource {
     override suspend fun maxId(): Long =
         db.rawQuery("SELECT MAX(${MediaColumns._ID}) FROM images WHERE $implicit", null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
 
-    override suspend fun queryIds(selection: MediaSelection): List<Long> =
-        db.query("images", arrayOf(MediaColumns._ID), "($implicit) AND (${selection.sql})", selection.args, null, null, MediaQueries.SORT)
-            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+    override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> =
+        db.query("images", ENTRY_PROJECTION, "($implicit) AND (${selection.sql})", selection.args, null, null, MediaQueries.SORT)
+            .use { c -> buildList { while (c.moveToNext()) add(MediaEntry(c.getLong(0), SourceKind.classify(c.getString(1), c.getString(2)))) } }
 
     override suspend fun loadItems(ids: List<Long>): List<MediaItem> {
         if (ids.isEmpty()) return emptyList()

@@ -17,7 +17,9 @@ import java.io.IOException
 interface MediaSource {
     suspend fun maxId(): Long
     /** Ids matching [selection], newest DATE_ADDED first. */
-    suspend fun queryIds(selection: MediaSelection): List<Long>
+    suspend fun queryIds(selection: MediaSelection): List<Long> = queryEntries(selection).map { it.id }
+    /** Like [queryIds], with the source folder kind of each image. */
+    suspend fun queryEntries(selection: MediaSelection): List<MediaEntry>
     /** Items for [ids] that are still visible (not deleted/trashed), in the order of [ids]. */
     suspend fun loadItems(ids: List<Long>): List<MediaItem>
     fun uriFor(id: Long): Uri
@@ -36,6 +38,8 @@ fun interface TrashRequester {
     /** The system confirmation for moving [uris] to the trash (MediaStore.createTrashRequest). */
     fun create(uris: List<Uri>): IntentSender
 }
+
+internal val ENTRY_PROJECTION = arrayOf(MediaColumns._ID, MediaColumns.RELATIVE_PATH, MediaColumns.BUCKET_DISPLAY_NAME)
 
 internal val ITEM_PROJECTION = arrayOf(
     MediaColumns._ID,
@@ -79,15 +83,15 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
         } ?: 0L
     }
 
-    override suspend fun queryIds(selection: MediaSelection): List<Long> = withContext(Dispatchers.IO) {
+    override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> = withContext(Dispatchers.IO) {
         val args = Bundle().apply {
             putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.sql)
             putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selection.args)
             putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaQueries.SORT)
         }
-        val out = ArrayList<Long>()
-        resolver.query(collection, arrayOf(MediaColumns._ID), args, null)?.use { c ->
-            while (c.moveToNext()) out += c.getLong(0)
+        val out = ArrayList<MediaEntry>()
+        resolver.query(collection, ENTRY_PROJECTION, args, null)?.use { c ->
+            while (c.moveToNext()) out += MediaEntry(c.getLong(0), SourceKind.classify(c.getString(1), c.getString(2)))
         }
         out
     }

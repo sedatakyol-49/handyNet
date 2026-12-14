@@ -34,6 +34,9 @@ data class MediaItem(
     val source: SourceKind,
 )
 
+/** Id and source of one image; enough to count and filter without loading details. */
+data class MediaEntry(val id: Long, val source: SourceKind)
+
 /** A SQL selection for the images collection. */
 data class MediaSelection(val sql: String, val args: Array<String>) {
     override fun equals(other: Any?) = other is MediaSelection && sql == other.sql && args.contentEquals(other.args)

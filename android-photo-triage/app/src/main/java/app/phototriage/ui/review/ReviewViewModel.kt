@@ -16,14 +16,15 @@ import androidx.paging.cachedIn
 import app.phototriage.PhotoTriageApp
 import app.phototriage.access.AccessLevel
 import app.phototriage.access.PhotoAccess
-import app.phototriage.data.Decision
+import app.phototriage.media.MediaEntry
 import app.phototriage.media.MediaItem
+import app.phototriage.media.SourceKind
 import app.phototriage.media.MediaSource
 import app.phototriage.review.BackupOutcome
+import app.phototriage.review.Period
 import app.phototriage.review.ReviewGroup
 import app.phototriage.review.windowFor
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -32,15 +33,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 sealed interface UiMessage {
     data class Trashed(val count: Int) : UiMessage
@@ -54,17 +51,24 @@ sealed interface UiMessage {
 data class ReviewUiState(
     val access: AccessLevel = AccessLevel.NONE,
     val loading: Boolean = true,
-    /** Ids of the current review group that are still undecided, in display order. */
+    /** Which date button is active. */
+    val period: Period = Period.New,
+    /** Local epoch day of "today", for labelling the date buttons. */
+    val todayEpochDay: Long = LocalDate.now().toEpochDay(),
+    /** All undecided photos of the current group, every source. */
+    val entries: List<MediaEntry> = emptyList(),
+    /** null = all sources. */
+    val sourceFilter: SourceKind? = null,
+    /** Ids shown right now (entries narrowed by [sourceFilter]), in display order. */
     val remaining: List<Long> = emptyList(),
     val newCount: Int = 0,
     val selection: Set<Long> = emptySet(),
     val busy: Boolean = false,
-    val periodStartSec: Long = 0L,
-    val showFirstCheck: Boolean = false,
-    val firstCheckKeepDone: Boolean = false,
-    val firstCheckBackupDone: Boolean = false,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
+    /** Photo count per source, only sources that have photos, in a fixed order. */
+    val sourceCounts: List<Pair<SourceKind, Int>>
+        get() = SourceKind.entries.mapNotNull { k -> entries.count { it.source == k }.takeIf { it > 0 }?.let { k to it } }
 }
 
 /** Pages the metadata of the group's ids from MediaStore, 60 at a time. */
@@ -93,7 +97,7 @@ class GroupPagingSource(private val ids: List<Long>, private val source: MediaSo
     companion object { const val PAGE_SIZE = 60 }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+@OptIn(FlowPreview::class)
 class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
     private val repo = app.repository
     private val settings = app.settings
@@ -124,30 +128,25 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
         override fun onChange(selfChange: Boolean) { mediaChanged.tryEmit(Unit) }
     }
 
-    private fun window() = windowFor(settings.current, _state.value.access)
+    private fun window() = windowFor(_state.value.period, settings.current, _state.value.access)
 
     init {
         app.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-        viewModelScope.launch {
-            settings.state.collect { s ->
-                _state.update { it.copy(periodStartSec = s.baselineStartSec, showFirstCheck = !s.firstCheckHidden) }
-            }
-        }
-        viewModelScope.launch {
-            settings.state.map { it.onboardedAtMillis }.distinctUntilChanged().flatMapLatest { since ->
-                combine(repo.countSince(Decision.KEEP, since), repo.countSince(Decision.BACKUP, since)) { k, b -> Pair(k > 0, b > 0) }
-            }.collect { (k, b) -> _state.update { it.copy(firstCheckKeepDone = k, firstCheckBackupDone = b) } }
-        }
-        // The review window changed in settings: open a fresh group.
-        viewModelScope.launch {
-            settings.state.map { Triple(it.baselineStartSec, it.archiveStartSec, it.archiveEndSec) }
-                .distinctUntilChanged().drop(1).collect { openGroup() }
-        }
         viewModelScope.launch {
             mediaChanged.debounce(500).collect { refreshNewCount() }
         }
         openGroup()
     }
+
+    /** A date button was tapped: list that day's photos. */
+    fun setPeriod(period: Period) {
+        if (period == _state.value.period && !_state.value.loading) return
+        _state.update { it.copy(period = period, sourceFilter = null) }
+        openGroup()
+    }
+
+    /** A source button was tapped (null = all). */
+    fun setSourceFilter(source: SourceKind?) = setEntries(_state.value.entries, source)
 
     /** Re-reads permissions (after the permission dialog or returning from settings). */
     fun refreshAccess() {
@@ -160,6 +159,7 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
 
     /** App came back to the foreground: if the group is finished, start the next one. */
     fun onAppForeground() {
+        _state.update { it.copy(todayEpochDay = LocalDate.now().toEpochDay()) }
         refreshAccess()
         if (_state.value.remaining.isEmpty() && !_state.value.busy) openGroup() else refreshNewCount()
     }
@@ -169,7 +169,7 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
         openJob = viewModelScope.launch {
             if (_state.value.access == AccessLevel.NONE) {
                 group = null
-                setRemaining(emptyList())
+                setEntries(emptyList())
                 _state.update { it.copy(loading = false, newCount = 0, selection = emptySet()) }
                 return@launch
             }
@@ -177,7 +177,7 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
             try {
                 val g = repo.openGroup(window())
                 group = g
-                setRemaining(g.ids)
+                setEntries(g.entries)
                 _state.update { it.copy(loading = false, newCount = 0, selection = emptySet()) }
             } catch (e: CancellationException) {
                 throw e
@@ -197,16 +197,21 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
         }
     }
 
-    private fun setRemaining(ids: List<Long>) {
+    private fun setEntries(entries: List<MediaEntry>, wanted: SourceKind? = _state.value.sourceFilter) {
+        // A source that ran empty falls back to "all".
+        val filter = wanted?.takeIf { k -> entries.any { it.source == k } }
+        val ids = (if (filter == null) entries else entries.filter { it.source == filter }).map { it.id }
         val idSet = ids.toHashSet()
-        _state.update { s -> s.copy(remaining = ids, selection = s.selection.filterTo(HashSet()) { it in idSet }) }
+        _state.update { s ->
+            s.copy(entries = entries, sourceFilter = filter, remaining = ids, selection = s.selection.filterTo(HashSet()) { it in idSet })
+        }
         currentPagingSource?.invalidate()
     }
 
     private fun removeDecided(done: Collection<Long>) {
         if (done.isEmpty()) return
         val set = done.toHashSet()
-        setRemaining(_state.value.remaining.filterNot { it in set })
+        setEntries(_state.value.entries.filterNot { it.id in set })
     }
 
     // --- selection ---
@@ -232,7 +237,7 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
         _messages.send(UiMessage.Kept(list.size))
     }
 
-    /** Keeps only the rest of the current group, not photos that arrived after it was opened. */
+    /** Keeps the rest of what is shown (current group and source), not photos that arrived later. */
     fun keepRest() = keep(_state.value.remaining)
 
     fun backup(ids: Collection<Long>) = runBusy {
@@ -267,8 +272,6 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
             _messages.send(UiMessage.Trashed(trashed.size))
         }
     }
-
-    fun hideFirstCheck() = settings.update { it.copy(firstCheckHidden = true) }
 
     override fun onCleared() {
         app.contentResolver.unregisterContentObserver(observer)

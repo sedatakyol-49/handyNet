@@ -19,26 +19,12 @@
     <string name="action_open_settings">Open app settings</string>
 
     <!-- Onboarding -->
-    <string name="onb_welcome_title">Sort new photos every day</string>
-    <string name="onb_welcome_body">Photos from WhatsApp, the camera, screenshots and downloads pile up fast. Review them here and decide for each one:</string>
-    <string name="onb_decision_trash">Move to trash: Android asks you to confirm. You can restore from the trash for a while.</string>
-    <string name="onb_decision_keep">Keep on phone: the original stays where it is.</string>
-    <string name="onb_decision_backup">Prepare for backup: a copy goes into the “%1$s” album.</string>
-    <string name="onb_copy_note_title">Note: second copy</string>
-    <string name="onb_copy_note">“Prepare for backup” creates a second copy on this phone in the folder Pictures/%1$s. The copy uses storage space. The original stays in the camera or WhatsApp folder. The app itself uploads nothing.</string>
-    <string name="onb_start_title">Where to start?</string>
-    <string name="onb_start_today">Start from today</string>
-    <string name="onb_start_today_desc">Recommended. Only photos added from today on. Your old archive stays out.</string>
-    <string name="onb_start_archive">Also review an old period</string>
-    <string name="onb_start_archive_desc">Choose a start and end day. Photos added in that period are listed too.</string>
-    <string name="onb_pick_range">Choose days</string>
-    <string name="range_value">%1$s – %2$s</string>
-    <string name="onb_permission_title">Access to your photos</string>
-    <string name="onb_permission_body">The app needs to read your photos to show them here. Nothing leaves your phone.</string>
-    <string name="onb_permission_partial_hint">On Android 14 and newer you can also allow only selected photos.</string>
+    <string name="onb_welcome_title">Sort your photos</string>
+    <string name="onb_decision_trash">Goes to the trash after you confirm.</string>
+    <string name="onb_decision_keep">Stays where it is.</string>
+    <string name="onb_decision_backup">A copy goes to the “%1$s” album (uses extra storage).</string>
     <string name="onb_permission_button">Allow photo access</string>
-    <string name="onb_permission_denied">Without photo access the app cannot show anything. You can allow it in the app settings.</string>
-    <string name="onb_start">Start</string>
+    <string name="onb_permission_denied">Without photo access nothing can be shown.</string>
 
     <!-- Review (home) -->
     <string name="home_title">Review</string>
@@ -46,7 +32,6 @@
         <item quantity="one">%d photo to review</item>
         <item quantity="other">%d photos to review</item>
     </plurals>
-    <string name="home_period_since">Added since %1$s</string>
     <string name="home_all_done_title">All done</string>
     <string name="home_all_done_body">No photos to review. New ones show up here.</string>
     <plurals name="new_photos_arrived">
@@ -58,7 +43,6 @@
     <string name="partial_expand">Allow more</string>
     <string name="no_access_title">No photo access</string>
     <string name="no_access_body">Allow photo access to review your photos.</string>
-    <string name="home_hint_long_press">Long-press to select several</string>
     <plurals name="keep_rest_button">
         <item quantity="one">Keep rest on phone (%d)</item>
         <item quantity="other">Keep rest on phone (%d)</item>
@@ -111,14 +95,6 @@
     <string name="error_load">Photos could not be loaded.</string>
     <string name="error_trash_unavailable">The trash dialog could not be opened.</string>
 
-    <!-- First check -->
-    <string name="first_check_title">First check with 2 photos</string>
-    <string name="first_check_body">Take two new photos. Keep one on the phone, prepare the other for backup. Then check in the cloud that only the second one arrives.</string>
-    <string name="first_check_step_keep">One photo kept on phone</string>
-    <string name="first_check_step_backup">One photo prepared for backup</string>
-    <string name="first_check_how">How to check</string>
-    <string name="first_check_dismiss">Hide</string>
-
     <!-- Viewer -->
     <string name="viewer_position">%1$d / %2$d</string>
 
@@ -131,12 +107,6 @@
     <string name="settings_reminder_change_time">Change time</string>
     <string name="settings_notif_denied">Notifications are not allowed. Allow them in the app settings to get reminders.</string>
     <string name="time_picker_title">Reminder time</string>
-    <string name="settings_review_range">Review period</string>
-    <string name="settings_start_date">Daily review: photos added since %1$s</string>
-    <string name="settings_archive">Old period: %1$s</string>
-    <string name="settings_archive_none">No old period selected</string>
-    <string name="settings_archive_pick">Review an old period</string>
-    <string name="settings_archive_remove">Remove old period</string>
     <string name="settings_album">Backup album</string>
     <string name="settings_album_desc">Copies go to the “%1$s” album (folder Pictures/%2$s). The folder stays the same in every language.</string>
     <string name="settings_backup_guide">Backup setup</string>
@@ -183,4 +153,10 @@
     <string name="guide_check_step6">If the first photo is there too, a source album (for example Camera) is still being backed up. If the second one is missing, the album sync is not on yet.</string>
     <string name="guide_open_gphotos">Open Google Photos</string>
     <string name="guide_open_gallery">Open Samsung Gallery</string>
+    <string name="period_new">New</string>
+    <string name="period_today">Today</string>
+    <string name="period_yesterday">Yesterday</string>
+    <string name="period_pick">Pick date</string>
+    <string name="filter_all">All</string>
+    <string name="empty_day">No photos to review on this day.</string>
 </resources>

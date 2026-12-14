@@ -8,22 +8,34 @@ import app.phototriage.data.BackupCopyEntity
 import app.phototriage.data.Decision
 import app.phototriage.data.DecisionEntity
 import app.phototriage.media.AlbumWriter
+import app.phototriage.media.MediaEntry
 import app.phototriage.media.MediaQueries
 import app.phototriage.media.MediaSource
 import app.phototriage.media.ReviewWindow
 import app.phototriage.media.SecRange
 import app.phototriage.access.AccessLevel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * One review batch: the photos that were pending when it was opened.
  * Bulk actions ("keep the rest") apply only to these ids, never to photos that arrive later.
  */
-data class ReviewGroup(val maxId: Long, val ids: List<Long>)
+data class ReviewGroup(val maxId: Long, val entries: List<MediaEntry>) {
+    val ids: List<Long> get() = entries.map { it.id }
+}
+
+/** What the date buttons on the review screen select. */
+sealed interface Period {
+    /** Everything added since the app was set up and not yet reviewed (missed days pile up here). */
+    data object New : Period
+    /** One calendar day, as local epoch day. */
+    data class Day(val epochDay: Long) : Period
+}
 
 data class BackupOutcome(
     val added: List<Long>,
@@ -34,15 +46,18 @@ data class BackupOutcome(
     val done: List<Long> get() = added + alreadyInAlbum
 }
 
-fun windowFor(settings: AppSettings, access: AccessLevel): ReviewWindow {
-    val ranges = buildList {
-        add(SecRange(settings.baselineStartSec))
-        val s = settings.archiveStartSec
-        val e = settings.archiveEndSec
-        if (s != null && e != null && e > s) add(SecRange(s, e))
+fun windowFor(settings: AppSettings, access: AccessLevel): ReviewWindow =
+    ReviewWindow(listOf(SecRange(settings.baselineStartSec)), ignoreDates = access == AccessLevel.PARTIAL)
+
+/** The DATE_ADDED window for a date button. A chosen day always filters by that day. */
+fun windowFor(period: Period, settings: AppSettings, access: AccessLevel, zone: ZoneId = ZoneId.systemDefault()): ReviewWindow =
+    when (period) {
+        Period.New -> windowFor(settings, access)
+        is Period.Day -> {
+            val day = LocalDate.ofEpochDay(period.epochDay)
+            ReviewWindow(listOf(SecRange(day.atStartOfDay(zone).toEpochSecond(), day.plusDays(1).atStartOfDay(zone).toEpochSecond())))
+        }
     }
-    return ReviewWindow(ranges, ignoreDates = access == AccessLevel.PARTIAL)
-}
 
 class ReviewRepository(
     private val source: MediaSource,
@@ -58,8 +73,9 @@ class ReviewRepository(
     /** Pending = in the window and never decided. Nothing depends on "last opened". */
     suspend fun openGroup(window: ReviewWindow): ReviewGroup {
         val maxId = source.maxId()
-        val ids = source.queryIds(MediaQueries.reviewSelection(window, ownPackage, maxIdInclusive = maxId))
-        return ReviewGroup(maxId, undecided(ids))
+        val entries = source.queryEntries(MediaQueries.reviewSelection(window, ownPackage, maxIdInclusive = maxId))
+        val pending = undecided(entries.map { it.id }).toHashSet()
+        return ReviewGroup(maxId, entries.filter { it.id in pending })
     }
 
     suspend fun countPending(window: ReviewWindow): Int =
@@ -134,8 +150,6 @@ class ReviewRepository(
         }
         BackupOutcome(added, already, failed, storageFull)
     }
-
-    fun countSince(decision: Decision, sinceMillis: Long): Flow<Int> = decisions.countSince(decision, sinceMillis)
 
     private fun isStorageFull(e: Throwable): Boolean =
         e is SQLiteFullException ||

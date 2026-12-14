@@ -10,7 +10,6 @@ import app.phototriage.media.ReviewWindow
 import app.phototriage.media.SecRange
 import app.phototriage.media.SourceKind
 import app.phototriage.reminder.ReminderScheduler
-import app.phototriage.ui.pickerRangeToLocalSec
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -83,16 +82,6 @@ class LogicTest {
         val now = ZonedDateTime.of(2026, 12, 10, 19, 30, 0, 0, zone)
         assertEquals(Duration.ofMinutes(30), ReminderScheduler.initialDelay(now, 20, 0))
         assertEquals(Duration.ofHours(23).plusMinutes(30), ReminderScheduler.initialDelay(now, 19, 0))
-    }
-
-    @Test
-    fun pickerRange_coversWholeLocalDays() {
-        val zone = ZoneId.of("Europe/Istanbul")
-        val s = LocalDate.of(2024, 1, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val e = LocalDate.of(2024, 1, 31).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val (a, b) = pickerRangeToLocalSec(s, e, zone)
-        assertEquals(LocalDate.of(2024, 1, 1).atStartOfDay(zone).toEpochSecond(), a)
-        assertEquals(LocalDate.of(2024, 2, 1).atStartOfDay(zone).toEpochSecond(), b)
     }
 
     @Test

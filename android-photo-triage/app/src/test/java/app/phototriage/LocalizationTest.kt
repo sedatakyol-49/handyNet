@@ -69,7 +69,7 @@ class LocalizationTest {
             return out
         }
         val en = names("values")
-        assertTrue(en.size > 100)
+        assertTrue(en.size > 80)
         assertEquals("missing in tr", emptySet<String>(), en - names("values-tr"))
         assertEquals("missing in de", emptySet<String>(), en - names("values-de"))
         assertEquals("extra in tr", emptySet<String>(), names("values-tr") - en)

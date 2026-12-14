@@ -10,7 +10,6 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import kotlinx.coroutines.flow.Flow
 
 /** The user's decision for one MediaStore image. A row means "reviewed". */
 enum class Decision { KEEP, TRASH, BACKUP }
@@ -46,8 +45,6 @@ interface DecisionDao {
     @Query("SELECT * FROM decisions WHERE mediaId = :id")
     suspend fun get(id: Long): DecisionEntity?
 
-    @Query("SELECT COUNT(*) FROM decisions WHERE decision = :decision AND decidedAt >= :sinceMillis")
-    fun countSince(decision: Decision, sinceMillis: Long): Flow<Int>
 }
 
 @Dao

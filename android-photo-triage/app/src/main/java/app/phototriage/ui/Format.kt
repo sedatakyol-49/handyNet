@@ -33,3 +33,8 @@ fun sourceLabel(kind: SourceKind): String = stringResource(
         SourceKind.OTHER -> R.string.source_other
     }
 )
+
+@Composable
+@ReadOnlyComposable
+fun formatEpochDay(epochDay: Long): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(currentLocale()).format(java.time.LocalDate.ofEpochDay(epochDay))

@@ -9,6 +9,8 @@ import app.phototriage.data.AppDatabase
 import app.phototriage.data.AppSettings
 import app.phototriage.data.Decision
 import app.phototriage.media.MediaQueries
+import app.phototriage.media.SourceKind
+import app.phototriage.review.Period
 import app.phototriage.review.ReviewRepository
 import app.phototriage.review.windowFor
 import kotlinx.coroutines.runBlocking
@@ -20,6 +22,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /** The scenarios from the requirements, on the real query, decision and backup logic. */
 @RunWith(AndroidJUnit4::class)
@@ -46,8 +50,7 @@ class ReviewScenariosTest {
     @After
     fun tearDown() = db.close()
 
-    private fun settings(baseline: Long = today, archive: Pair<Long, Long>? = null) =
-        AppSettings(onboarded = true, baselineStartSec = baseline, archiveStartSec = archive?.first, archiveEndSec = archive?.second)
+    private fun settings(baseline: Long = today) = AppSettings(onboarded = true, baselineStartSec = baseline)
 
     private fun window(s: AppSettings = settings(), access: AccessLevel = AccessLevel.FULL) = windowFor(s, access)
 
@@ -63,12 +66,35 @@ class ReviewScenariosTest {
     }
 
     @Test
-    fun oldArchive_canBeChosenWithStartAndEndDay() = runBlocking {
-        val inRange = store.add("A.jpg", "DCIM/Camera/", today - 40 * day)
-        store.add("B.jpg", "DCIM/Camera/", today - 100 * day)
-        val s = settings(archive = (today - 50 * day) to (today - 30 * day))
+    fun pickingADate_listsThatDaysPhotos_withTheirSources() = runBlocking {
+        val zone = ZoneOffset.UTC
+        val picked = LocalDate.ofEpochDay(today / day - 40)
+        val start = picked.atStartOfDay(zone).toEpochSecond()
+        val wa = store.add("wa.jpg", "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Images/", start + 100)
+        val dl = store.add("dl.jpg", "Download/", start + 200)
+        val cam = store.add("cam.jpg", "DCIM/Camera/", start + 300)
+        store.add("dayBefore.jpg", "DCIM/Camera/", start - 10)
+        store.add("dayAfter.jpg", "DCIM/Camera/", start + day)
 
-        assertEquals(listOf(inRange), repo.openGroup(window(s)).ids)
+        val w = windowFor(Period.Day(picked.toEpochDay()), settings(), AccessLevel.FULL, zone)
+        val group = repo.openGroup(w)
+
+        assertEquals(listOf(cam, dl, wa), group.ids)
+        assertEquals(
+            listOf(SourceKind.CAMERA, SourceKind.DOWNLOADS, SourceKind.WHATSAPP),
+            group.entries.map { it.source },
+        )
+        // Already decided photos of that day are not listed again.
+        repo.keep(listOf(dl))
+        assertEquals(listOf(cam, wa), repo.openGroup(w).ids)
+    }
+
+    @Test
+    fun newPeriod_isTheDefault_andStartsAtInstallDay() = runBlocking {
+        store.add("old.jpg", "DCIM/Camera/", today - 5 * day)
+        val fresh = store.add("fresh.jpg", "DCIM/Camera/", today + 5)
+
+        assertEquals(listOf(fresh), repo.openGroup(windowFor(Period.New, settings(), AccessLevel.FULL)).ids)
     }
 
     @Test
@@ -198,18 +224,5 @@ class ReviewScenariosTest {
         assertEquals(listOf(b, a), group.ids)
         assertEquals(1, repo.countNewSince(window(), group))
         assertEquals(listOf(late), repo.openGroup(window()).ids)
-    }
-
-    @Test
-    fun firstCheck_countsKeepAndBackupDecisions() = runBlocking {
-        val keepIt = store.add("one.jpg", "DCIM/Camera/", today + 1)
-        val backIt = store.add("two.jpg", "DCIM/Camera/", today + 2)
-        repo.keep(listOf(keepIt))
-        repo.prepareBackup(listOf(backIt))
-
-        assertEquals(Decision.KEEP, db.decisions().get(keepIt)!!.decision)
-        assertEquals(Decision.BACKUP, db.decisions().get(backIt)!!.decision)
-        // Only the second photo exists in the backup album.
-        assertEquals(setOf("two.jpg"), store.namesIn(MediaQueries.BACKUP_RELATIVE_PATH))
     }
 }

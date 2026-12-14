@@ -20,17 +20,22 @@ Uygulama kendisi hiçbir şeyi buluta yüklemez. Yüklemeyi telefonundaki yedekl
 
 ## Nasıl çalışır
 
-- **Hangi fotoğraflar listelenir?** Telefonun medya arşivine eklenme zamanı (`DATE_ADDED`)
-  başlangıç gününden sonra olan ve henüz karar verilmemiş tüm görseller. Çekim tarihi önemli
-  değil: 2020'de çekilip bugün WhatsApp'tan kaydedilen bir fotoğraf bugün listelenir.
-- **İlk açılış:** Varsayılan “Bugünden başla”. Eski arşiv listeye dolmaz. İstersen ilk açılışta
-  veya Ayarlar'da eski bir dönem (başlangıç ve bitiş günü) eklenebilir.
-- **Kaçırılan günler:** “Son açılış zamanı” tutulmaz. Kararlar Room veritabanında saklanır; karar
-  verilmemiş her fotoğraf açılışta görünmeye devam eder. Uygulamayı işlem yapmadan kapatırsan
-  fotoğraflar beklemede kalır.
-- **İnceleme grubu:** Ekran açıldığında bekleyenler bir grup olarak alınır. “Kalanları telefonda
-  sakla” yalnızca bu gruptaki kalanlara uygulanır. Bu sırada gelen yeni fotoğraflar “3 yeni
-  fotoğraf · Göster” bandıyla ayrıca gösterilir.
+Ana ekranda iki satır düğme var:
+
+1. **Tarih:** `Yeni · Bugün · Dün · Tarih seç`. Dokununca o günün fotoğrafları listelenir.
+   “Yeni”, kurulum gününden beri eklenen ve henüz karar verilmemiş her şeyi gösterir; uygulamayı
+   birkaç gün açmazsan o günlerin fotoğrafları burada birikir.
+2. **Kaynak:** `Tümü 28 · Kamera 9 · WhatsApp 12 · Ekran Görüntüleri 4 · İndirilenler 2 · Diğer 1`.
+   Dokununca yalnızca o kaynağın fotoğrafları görünür. Her küçük resmin altında da kaynağı yazar.
+
+Fotoğrafın köşesindeki daireye dokunarak seç, alttaki üç düğmeden birine bas. Fotoğrafın kendisine
+dokununca büyür. “Kalanları telefonda sakla” o an ekranda listelenenlerin kalanına uygulanır.
+
+- **Hangi tarih?** Tarih, fotoğrafın telefona eklenme zamanıdır (`DATE_ADDED`), çekim tarihi değil:
+  2020'de çekilip bugün WhatsApp'tan kaydedilen bir fotoğraf “Bugün”de görünür.
+- **Karar verilenler** listeden çıkar ve Room veritabanında saklanır. Uygulamayı işlem yapmadan
+  kapatırsan fotoğraflar beklemede kalır. Liste açıkken gelen yeni fotoğraflar “3 yeni fotoğraf ·
+  Göster” bandıyla ayrıca gösterilir.
 - **Yedek albümü:** Fiziksel klasör her dilde `Pictures/Yedeklenecekler/`. Yalnızca ekrandaki adı
   çevrilir (de: „Zu sichern“, en: “To back up”). Dil değişince yeni klasör oluşmaz. Albüm
   inceleme listesine hiç girmez. Aynı öğe ikinci kez kopyalanmaz; aynı ada sahip iki farklı
@@ -90,11 +95,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## İlk kullanım: iki fotoğraflık kontrol
 
-Ana ekrandaki “2 fotoğrafla ilk kontrol” kartı ve Yedekleme kurulumu ekranı bu adımları gösterir:
+Yedekleme kurulumu ekranı (sağ üstteki bulut simgesi) bu adımları gösterir:
 
 1. Kamerayla iki yeni fotoğraf çek.
 2. Uygulamada birincisini **Telefonda sakla**, ikincisini **Yedeklemeye hazırla** olarak işaretle.
-   Kart iki adımı da tamamlandı olarak işaretler.
 3. Yedekleme servisinde yalnızca `Yedeklenecekler` klasörünün eşitlenmesini aç (Google Fotoğraflar:
    Fotoğraflar ayarları → Yedekleme → Cihaz klasörlerini yedekle).
 4. Wi‑Fi'a bağlan ve yedekleme uygulaması “Yedekleme tamamlandı” diyene kadar bekle.
@@ -109,9 +113,9 @@ Ana ekrandaki “2 fotoğrafla ilk kontrol” kartı ve Yedekleme kurulumu ekran
 ## Yapılan doğrulamalar
 
 Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectric ile yapıldı.
-`./gradlew testDebugUnitTest`: **70 test, 0 hata**.
+`./gradlew testDebugUnitTest`: **79 test, 0 hata**.
 
-- `ReviewScenariosTest` (13): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
+- `ReviewScenariosTest` (13, tarih seçince o günün fotoğraflarının kaynaklarıyla listelenmesi dahil): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
   uygulamanın gerçek sorgu, karar ve yedekleme mantığı çalıştırılır:
   - İlk kurulumda 2000 eski fotoğraf listeye girmiyor, yalnızca bugünküler var.
   - 2020 çekim tarihli, bugün kaydedilen WhatsApp fotoğrafı bugün listede.
@@ -123,13 +127,13 @@ Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectr
     adlarla saklanıyor; albümdeki dosyalar listeye girmiyor; başarısız kopya listede kalıyor ve
     yeniden denenebiliyor.
   - “Kalanları sakla” yalnızca açık gruba uygulanıyor, o sırada gelen fotoğraf bekliyor.
-- `AppFlowTest`: gerçek `MainActivity`, Türkçe telefonda ilk açılış → “Bugünden başla” seçili →
-  izin → inceleme ekranı → ayarlar.
+- `AppFlowTest`: gerçek `MainActivity`, Türkçe telefonda tek sayfalık ilk açılış → izin →
+  inceleme ekranı → tarih düğmesi → ayarlar.
 - `LanguageSwitchTest` (Android 11 ve 12L): Türkçe telefonda Deutsch ve English seçilince ekran
   hemen değişiyor, yeniden açılışta dil korunuyor, inceleme ayarları değişmiyor, “Sistem dili”
   telefonun diline dönüyor.
 - `LocalizationTest`: üç dilin tamamlığı, çoğul metinler, desteklenmeyen dilde İngilizce.
-- `ScreenshotTest` (40): ana ekran, çoklu seçim, büyük görüntü ve yedekleme rehberi; tr/de/en,
+- `ScreenshotTest` (50): ilk açılış, ana ekran, çoklu seçim, büyük görüntü ve yedekleme rehberi; tr/de/en,
   320 dp ve 360 dp genişlik, yazı boyutu 1.0 ve 1.3. Test, kesilen (üç noktalı) veya kelimenin
   ortasından bölünen her metinde başarısız olur. Örnek görüntüler: `docs/screenshots/`.
 

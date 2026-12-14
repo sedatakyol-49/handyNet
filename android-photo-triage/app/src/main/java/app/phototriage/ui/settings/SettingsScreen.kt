@@ -58,9 +58,7 @@ import app.phototriage.locale.LanguageManager
 import app.phototriage.media.MediaQueries
 import app.phototriage.reminder.Notifications
 import app.phototriage.reminder.ReminderScheduler
-import app.phototriage.ui.DayRangePickerDialog
 import app.phototriage.ui.currentLocale
-import app.phototriage.ui.formatDaySec
 import app.phototriage.ui.openAppSettings
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -74,7 +72,6 @@ fun SettingsScreen(app: PhotoTriageApp, onBack: () -> Unit, onOpenGuide: () -> U
     var access by remember { mutableStateOf(PhotoAccess.level(context)) }
     var notifDenied by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
-    var showRangePicker by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         access = PhotoAccess.level(context)
         if (settings.reminderEnabled && !Notifications.canPost(context)) notifDenied = true
@@ -157,23 +154,6 @@ fun SettingsScreen(app: PhotoTriageApp, onBack: () -> Unit, onOpenGuide: () -> U
             }
             HorizontalDivider()
 
-            // Review period
-            SectionTitle(stringResource(R.string.settings_review_range))
-            if (settings.baselineStartSec > 0) Text(stringResource(R.string.settings_start_date, formatDaySec(settings.baselineStartSec)))
-            val aStart = settings.archiveStartSec
-            val aEnd = settings.archiveEndSec
-            if (aStart != null && aEnd != null) {
-                val range = stringResource(R.string.range_value, formatDaySec(aStart), formatDaySec(aEnd - 86_400))
-                Text(stringResource(R.string.settings_archive, range))
-                OutlinedButton(onClick = { app.settings.update { it.copy(archiveStartSec = null, archiveEndSec = null) } }) {
-                    Text(stringResource(R.string.settings_archive_remove))
-                }
-            } else {
-                Text(stringResource(R.string.settings_archive_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            OutlinedButton(onClick = { showRangePicker = true }) { Text(stringResource(R.string.settings_archive_pick)) }
-            HorizontalDivider()
-
             // Album
             SectionTitle(stringResource(R.string.settings_album))
             Text(stringResource(R.string.settings_album_desc, stringResource(R.string.backup_album_name), MediaQueries.BACKUP_FOLDER_NAME))
@@ -214,12 +194,6 @@ fun SettingsScreen(app: PhotoTriageApp, onBack: () -> Unit, onOpenGuide: () -> U
                     }
                 }
             }
-        }
-    }
-    if (showRangePicker) {
-        DayRangePickerDialog(onDismiss = { showRangePicker = false }) { s, e ->
-            showRangePicker = false
-            app.settings.update { it.copy(archiveStartSec = s, archiveEndSec = e) }
         }
     }
 }

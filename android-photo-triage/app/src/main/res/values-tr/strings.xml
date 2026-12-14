@@ -13,33 +13,18 @@
     <string name="action_settings">Ayarlar</string>
     <string name="action_open_settings">Uygulama ayarlarını aç</string>
 
-    <string name="onb_welcome_title">Yeni fotoğrafları her gün ayıkla</string>
-    <string name="onb_welcome_body">WhatsApp, kamera, ekran görüntüsü ve indirmelerden gelen fotoğraflar hızla birikir. Burada gözden geçir ve her biri için karar ver:</string>
-    <string name="onb_decision_trash">Çöpe at: Android onay ister. Çöp kutusundan bir süre geri alabilirsin.</string>
-    <string name="onb_decision_keep">Telefonda sakla: Orijinal yerinde kalır.</string>
-    <string name="onb_decision_backup">Yedeklemeye hazırla: Bir kopyası “%1$s” albümüne gider.</string>
-    <string name="onb_copy_note_title">Not: İkinci kopya</string>
-    <string name="onb_copy_note">“Yedeklemeye hazırla” telefonda Pictures/%1$s klasörüne ikinci bir kopya oluşturur. Kopya depolama alanı kullanır. Orijinal kamera veya WhatsApp klasöründe kalır. Uygulama kendisi hiçbir şey yüklemez.</string>
-    <string name="onb_start_title">Nereden başlayalım?</string>
-    <string name="onb_start_today">Bugünden başla</string>
-    <string name="onb_start_today_desc">Önerilen. Yalnızca bugünden itibaren eklenen fotoğraflar. Eski arşiv listeye girmez.</string>
-    <string name="onb_start_archive">Eski bir dönemi de incele</string>
-    <string name="onb_start_archive_desc">Başlangıç ve bitiş günü seç. O dönemde eklenen fotoğraflar da listelenir.</string>
-    <string name="onb_pick_range">Gün seç</string>
-    <string name="range_value">%1$s – %2$s</string>
-    <string name="onb_permission_title">Fotoğraflarına erişim</string>
-    <string name="onb_permission_body">Fotoğrafları burada göstermek için okuma izni gerekir. Hiçbir şey telefonundan çıkmaz.</string>
-    <string name="onb_permission_partial_hint">Android 14 ve üzerinde yalnızca seçtiğin fotoğraflara da izin verebilirsin.</string>
+    <string name="onb_welcome_title">Fotoğraflarını ayıkla</string>
+    <string name="onb_decision_trash">Onayından sonra çöp kutusuna gider.</string>
+    <string name="onb_decision_keep">Olduğu yerde kalır.</string>
+    <string name="onb_decision_backup">Bir kopyası “%1$s” albümüne gider (ek yer kaplar).</string>
     <string name="onb_permission_button">Fotoğraf erişimine izin ver</string>
-    <string name="onb_permission_denied">Fotoğraf erişimi olmadan uygulama bir şey gösteremez. İzni uygulama ayarlarından verebilirsin.</string>
-    <string name="onb_start">Başla</string>
+    <string name="onb_permission_denied">Fotoğraf erişimi olmadan bir şey gösterilemez.</string>
 
     <string name="home_title">İnceleme</string>
     <plurals name="photos_to_review">
         <item quantity="one">İncelenecek %d fotoğraf</item>
         <item quantity="other">İncelenecek %d fotoğraf</item>
     </plurals>
-    <string name="home_period_since">%1$s tarihinden beri eklenenler</string>
     <string name="home_all_done_title">Hepsi tamam</string>
     <string name="home_all_done_body">İncelenecek fotoğraf yok. Yenileri burada görünür.</string>
     <plurals name="new_photos_arrived">
@@ -51,7 +36,6 @@
     <string name="partial_expand">Seçimi genişlet</string>
     <string name="no_access_title">Fotoğraf erişimi yok</string>
     <string name="no_access_body">Fotoğraflarını incelemek için erişim izni ver.</string>
-    <string name="home_hint_long_press">Çoklu seçim için uzun bas</string>
     <plurals name="keep_rest_button">
         <item quantity="one">Kalanları telefonda sakla (%d)</item>
         <item quantity="other">Kalanları telefonda sakla (%d)</item>
@@ -103,13 +87,6 @@
     <string name="error_load">Fotoğraflar yüklenemedi.</string>
     <string name="error_trash_unavailable">Çöp onayı açılamadı.</string>
 
-    <string name="first_check_title">2 fotoğrafla ilk kontrol</string>
-    <string name="first_check_body">İki yeni fotoğraf çek. Birini telefonda sakla, diğerini yedeklemeye hazırla. Sonra bulutta yalnızca ikincisinin göründüğünü kontrol et.</string>
-    <string name="first_check_step_keep">Bir fotoğraf telefonda saklandı</string>
-    <string name="first_check_step_backup">Bir fotoğraf yedeklemeye hazırlandı</string>
-    <string name="first_check_how">Nasıl kontrol edilir</string>
-    <string name="first_check_dismiss">Gizle</string>
-
     <string name="viewer_position">%1$d / %2$d</string>
 
     <string name="settings_title">Ayarlar</string>
@@ -120,12 +97,6 @@
     <string name="settings_reminder_change_time">Saati değiştir</string>
     <string name="settings_notif_denied">Bildirimlere izin verilmedi. Hatırlatma için uygulama ayarlarından izin ver.</string>
     <string name="time_picker_title">Hatırlatma saati</string>
-    <string name="settings_review_range">İnceleme dönemi</string>
-    <string name="settings_start_date">Günlük inceleme: %1$s tarihinden beri eklenenler</string>
-    <string name="settings_archive">Eski dönem: %1$s</string>
-    <string name="settings_archive_none">Eski dönem seçilmedi</string>
-    <string name="settings_archive_pick">Eski bir dönemi incele</string>
-    <string name="settings_archive_remove">Eski dönemi kaldır</string>
     <string name="settings_album">Yedekleme albümü</string>
     <string name="settings_album_desc">Kopyalar “%1$s” albümüne gider (klasör Pictures/%2$s). Klasör her dilde aynı kalır.</string>
     <string name="settings_backup_guide">Yedekleme kurulumu</string>
@@ -170,4 +141,10 @@
     <string name="guide_check_step6">Birinci fotoğraf da görünüyorsa bir kaynak albüm (örneğin Kamera) hâlâ yedekleniyordur. İkincisi yoksa albüm eşitlemesi henüz açık değildir.</string>
     <string name="guide_open_gphotos">Google Fotoğraflar’ı aç</string>
     <string name="guide_open_gallery">Samsung Galeri’yi aç</string>
+    <string name="period_new">Yeni</string>
+    <string name="period_today">Bugün</string>
+    <string name="period_yesterday">Dün</string>
+    <string name="period_pick">Tarih seç</string>
+    <string name="filter_all">Tümü</string>
+    <string name="empty_day">Bu tarihte incelenecek fotoğraf yok.</string>
 </resources>
