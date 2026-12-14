@@ -59,7 +59,30 @@ object MediaQueries {
             parts += "${MediaColumns._ID} > ?"
             args += minIdExclusive.toString()
         }
-        return MediaSelection(parts.joinToString(" AND "), args.toTypedArray())
+        return MediaSelection(parts.joinToString(" AND "), args.toTypedArray()) { row ->
+            matches(row, window, ownPackage, maxIdInclusive, minIdExclusive)
+        }
+    }
+
+    /** The same rule as the SQL of [reviewSelection], in Kotlin. */
+    fun matches(row: MediaRow, window: ReviewWindow, ownPackage: String, maxIdInclusive: Long? = null, minIdExclusive: Long? = null): Boolean {
+        if (!window.ignoreDates) {
+            val inWindow = window.ranges.any { r ->
+                if (r.endSecExclusive == Long.MAX_VALUE) {
+                    row.dateAdded >= r.startSec
+                } else {
+                    (row.dateAdded >= r.startSec && row.dateAdded < r.endSecExclusive) ||
+                        (window.matchCaptureDate && row.dateTaken >= r.startSec * 1000 && row.dateTaken < r.endSecExclusive * 1000)
+                }
+            }
+            if (!inWindow) return false
+        }
+        // SQL LIKE is case-insensitive for ASCII.
+        if (row.relativePath != null && row.relativePath.lowercase().startsWith(BACKUP_RELATIVE_PATH.lowercase())) return false
+        if (row.owner != null && row.owner == ownPackage) return false
+        if (maxIdInclusive != null && row.id > maxIdInclusive) return false
+        if (minIdExclusive != null && row.id <= minIdExclusive) return false
+        return true
     }
 }
 

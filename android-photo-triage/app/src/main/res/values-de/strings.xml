@@ -158,4 +158,5 @@
         <item quantity="one">Die App sieht %1$d Foto auf dem Handy, vom %2$s bis %3$s.</item>
         <item quantity="other">Die App sieht %1$d Fotos auf dem Handy, vom %2$s bis %3$s.</item>
     </plurals>
+    <string name="diagnostics_title">Technische Info (schick mir davon einen Screenshot):</string>
 </resources>

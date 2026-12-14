@@ -17,6 +17,8 @@ import app.phototriage.review.Period
 import app.phototriage.ui.formatEpochDay
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -407,6 +409,19 @@ private fun AllDone(state: ReviewUiState, actions: ReviewActions) {
                 )
             }
             Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        state.diagnostics?.let { diag ->
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.diagnostics_title), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+            SelectionContainer {
+                Text(
+                    diag,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (state.access == AccessLevel.PARTIAL) {
             Text(stringResource(R.string.empty_partial), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)

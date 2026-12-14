@@ -27,6 +27,15 @@ interface MediaSource {
     suspend fun queryDates(selection: MediaSelection): List<Long>
 }
 
+internal val ROW_PROJECTION = arrayOf(
+    MediaColumns._ID,
+    MediaColumns.RELATIVE_PATH,
+    MediaColumns.BUCKET_DISPLAY_NAME,
+    MediaColumns.DATE_ADDED,
+    MediaColumns.DATE_TAKEN,
+    MediaColumns.OWNER_PACKAGE_NAME,
+)
+
 internal val DATE_PROJECTION = arrayOf(MediaColumns.DATE_TAKEN, MediaColumns.DATE_ADDED)
 
 internal fun Cursor.effectiveDateMillis(): Long {
@@ -82,37 +91,45 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
 
     override fun uriFor(id: Long): Uri = ContentUris.withAppendedId(collection, id)
 
-    override suspend fun maxId(): Long = withContext(Dispatchers.IO) {
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, "${MediaColumns._ID} DESC")
-            putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
+    /**
+     * Every image row the app may read, without any SQL filter. A null cursor means the
+     * media provider did not answer, which is an error, not "no photos".
+     */
+    private fun scan(): List<MediaRow> {
+        val out = ArrayList<MediaRow>()
+        val cursor = try {
+            resolver.query(collection, ROW_PROJECTION, null, null, null)
+        } catch (e: IllegalArgumentException) {
+            // Some providers may refuse a column; owner is optional.
+            resolver.query(collection, ROW_PROJECTION.copyOf(5).requireNoNulls(), null, null, null)
+        } ?: throw IllegalStateException("MediaStore returned no cursor")
+        cursor.use { c ->
+            val hasOwner = c.columnCount > 5
+            while (c.moveToNext()) {
+                out += MediaRow(
+                    id = c.getLong(0),
+                    relativePath = c.getString(1),
+                    bucket = c.getString(2),
+                    dateAdded = if (c.isNull(3)) 0L else c.getLong(3),
+                    dateTaken = if (c.isNull(4)) 0L else c.getLong(4),
+                    owner = if (hasOwner) c.getString(5) else null,
+                )
+            }
         }
-        resolver.query(collection, arrayOf(MediaColumns._ID), args, null)?.use {
-            if (it.moveToFirst()) it.getLong(0) else 0L
-        } ?: 0L
+        return out
     }
 
+    private fun filtered(selection: MediaSelection): List<MediaRow> =
+        scan().filter(selection.matches).sortedWith(compareByDescending<MediaRow> { it.dateAdded }.thenByDescending { it.id })
+
+    override suspend fun maxId(): Long = withContext(Dispatchers.IO) { scan().maxOfOrNull { it.id } ?: 0L }
+
     override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> = withContext(Dispatchers.IO) {
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.sql)
-            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selection.args)
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER, MediaQueries.SORT)
-        }
-        val out = ArrayList<MediaEntry>()
-        resolver.query(collection, ENTRY_PROJECTION, args, null)?.use { c ->
-            while (c.moveToNext()) out += MediaEntry(c.getLong(0), SourceKind.classify(c.getString(1), c.getString(2)))
-        }
-        out
+        filtered(selection).map { MediaEntry(it.id, SourceKind.classify(it.relativePath, it.bucket)) }
     }
 
     override suspend fun queryDates(selection: MediaSelection): List<Long> = withContext(Dispatchers.IO) {
-        val args = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.sql)
-            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selection.args)
-        }
-        val out = ArrayList<Long>()
-        resolver.query(collection, DATE_PROJECTION, args, null)?.use { c -> while (c.moveToNext()) out += c.effectiveDateMillis() }
-        out
+        scan().filter(selection.matches).map { if (it.dateTaken > 0) it.dateTaken else it.dateAdded * 1000 }
     }
 
     override suspend fun loadItems(ids: List<Long>): List<MediaItem> = withContext(Dispatchers.IO) {
@@ -122,6 +139,15 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             val sel = "${MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
             resolver.query(collection, ITEM_PROJECTION, sel, chunk.map { it.toString() }.toTypedArray(), null)
                 ?.use { c -> while (c.moveToNext()) c.toItem(::uriFor).let { byId[it.id] = it } }
+        }
+        if (byId.isEmpty()) {
+            // Fallback without a SQL selection: one lookup per photo.
+            for (id in ids) {
+                runCatching {
+                    resolver.query(uriFor(id), ITEM_PROJECTION, null, null, null)
+                        ?.use { c -> if (c.moveToFirst()) c.toItem(::uriFor).let { byId[it.id] = it } }
+                }
+            }
         }
         ids.mapNotNull { byId[it] }
     }

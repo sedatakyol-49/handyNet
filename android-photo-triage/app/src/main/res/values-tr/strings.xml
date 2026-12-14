@@ -158,4 +158,5 @@
         <item quantity="one">Uygulama telefonda %1$d fotoğraf görüyor: %2$s – %3$s arası.</item>
         <item quantity="other">Uygulama telefonda %1$d fotoğraf görüyor: %2$s – %3$s arası.</item>
     </plurals>
+    <string name="diagnostics_title">Teknik bilgi (bunun ekran görüntüsünü bana gönder):</string>
 </resources>

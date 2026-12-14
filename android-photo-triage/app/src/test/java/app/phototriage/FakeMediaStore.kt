@@ -9,6 +9,8 @@ import app.phototriage.media.AlbumWriter
 import app.phototriage.media.BackupNames
 import app.phototriage.media.DATE_PROJECTION
 import app.phototriage.media.ENTRY_PROJECTION
+import app.phototriage.media.MediaRow
+import app.phototriage.media.ROW_PROJECTION
 import app.phototriage.media.effectiveDateMillis
 import app.phototriage.media.ITEM_PROJECTION
 import app.phototriage.media.MediaEntry
@@ -78,9 +80,24 @@ class FakeMediaStore : MediaSource {
     override suspend fun maxId(): Long =
         db.rawQuery("SELECT MAX(${MediaColumns._ID}) FROM images WHERE $implicit", null).use { if (it.moveToFirst()) it.getLong(0) else 0 }
 
-    override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> =
-        db.query("images", ENTRY_PROJECTION, "($implicit) AND (${selection.sql})", selection.args, null, null, MediaQueries.SORT)
+    override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> {
+        val viaSql = db.query("images", ENTRY_PROJECTION, "($implicit) AND (${selection.sql})", selection.args, null, null, MediaQueries.SORT)
             .use { c -> buildList { while (c.moveToNext()) add(MediaEntry(c.getLong(0), SourceKind.classify(c.getString(1), c.getString(2)))) } }
+        // The app filters in Kotlin on the phone; it must give exactly what the SQL gives.
+        val viaKotlin = allRows().filter(selection.matches)
+            .sortedWith(compareByDescending<MediaRow> { it.dateAdded }.thenByDescending { it.id }).map { it.id }
+        check(viaSql.map { it.id } == viaKotlin) { "SQL ${viaSql.map { it.id }} != Kotlin $viaKotlin for ${selection.sql}" }
+        return viaSql
+    }
+
+    private fun allRows(): List<MediaRow> =
+        db.query("images", ROW_PROJECTION, implicit, null, null, null, null).use { c ->
+            buildList {
+                while (c.moveToNext()) add(
+                    MediaRow(c.getLong(0), c.getString(1), c.getString(2), c.getLong(3), if (c.isNull(4)) 0 else c.getLong(4), c.getString(5)),
+                )
+            }
+        }
 
     override suspend fun loadItems(ids: List<Long>): List<MediaItem> {
         if (ids.isEmpty()) return emptyList()

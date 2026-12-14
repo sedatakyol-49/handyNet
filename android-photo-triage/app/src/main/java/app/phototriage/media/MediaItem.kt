@@ -37,8 +37,22 @@ data class MediaItem(
 /** Id and source of one image; enough to count and filter without loading details. */
 data class MediaEntry(val id: Long, val source: SourceKind)
 
-/** A SQL selection for the images collection. */
-data class MediaSelection(val sql: String, val args: Array<String>) {
+/** The columns the review filter looks at. dateAdded in seconds, dateTaken in millis (0 = unknown). */
+data class MediaRow(
+    val id: Long,
+    val relativePath: String?,
+    val bucket: String?,
+    val dateAdded: Long,
+    val dateTaken: Long,
+    val owner: String?,
+)
+
+/**
+ * A selection for the images collection: as SQL, and as the same rule in Kotlin.
+ * The app filters in Kotlin so that the result does not depend on how a phone's
+ * media provider handles SQL; tests check that both always agree.
+ */
+class MediaSelection(val sql: String, val args: Array<String>, val matches: (MediaRow) -> Boolean = { true }) {
     override fun equals(other: Any?) = other is MediaSelection && sql == other.sql && args.contentEquals(other.args)
     override fun hashCode() = sql.hashCode() * 31 + args.contentHashCode()
 }

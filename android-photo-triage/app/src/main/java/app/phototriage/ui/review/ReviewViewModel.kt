@@ -38,6 +38,9 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import app.phototriage.media.MediaDiagnostics
 import java.time.LocalDate
 
 sealed interface UiMessage {
@@ -69,6 +72,8 @@ data class ReviewUiState(
     val library: LibraryStats? = null,
     /** Why loading failed, shown instead of "no photos". */
     val loadError: String? = null,
+    /** Technical line shown when the app sees no photos at all. */
+    val diagnostics: String? = null,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
     /** Photo count per source, only sources that have photos, in a fixed order. */
@@ -184,13 +189,18 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
                 group = g
                 setEntries(g.entries)
                 val library = if (g.entries.isEmpty()) runCatching { repo.libraryStats() }.getOrNull() else null
-                _state.update { it.copy(loading = false, newCount = 0, selection = emptySet(), library = library) }
+                val diagnostics = if (library?.count == 0) {
+                    withContext(Dispatchers.IO) { runCatching { MediaDiagnostics.collect(app) }.getOrElse { it.toString() } }
+                } else {
+                    null
+                }
+                _state.update { it.copy(loading = false, newCount = 0, selection = emptySet(), library = library, diagnostics = diagnostics) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 group = null
                 setEntries(emptyList())
-                _state.update { it.copy(loading = false, loadError = e.message ?: e.javaClass.simpleName) }
+                _state.update { it.copy(loading = false, loadError = e.message ?: e.javaClass.simpleName, diagnostics = null) }
                 _messages.send(UiMessage.LoadError)
             }
         }
