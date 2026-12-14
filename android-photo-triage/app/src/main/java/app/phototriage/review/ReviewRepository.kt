@@ -15,6 +15,7 @@ import app.phototriage.media.ReviewWindow
 import app.phototriage.media.SecRange
 import app.phototriage.access.AccessLevel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
@@ -120,7 +121,14 @@ class ReviewRepository(
      */
     suspend fun completeTrash(ids: List<Long>, confirmed: Boolean): List<Long> {
         if (!confirmed || ids.isEmpty()) return emptyList()
-        val stillVisible = source.loadItems(ids).mapTo(HashSet()) { it.id }
+        var stillVisible = source.visibleIds(ids)
+        // The system may finish moving to the trash just after the dialog returns.
+        var tries = 0
+        while (stillVisible.isNotEmpty() && tries < 5) {
+            delay(200)
+            stillVisible = source.visibleIds(ids)
+            tries++
+        }
         val trashed = ids.filterNot { it in stillVisible }
         val now = clock()
         decisions.upsert(trashed.map { DecisionEntity(it, Decision.TRASH, now) })

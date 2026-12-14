@@ -22,6 +22,8 @@ interface MediaSource {
     suspend fun queryEntries(selection: MediaSelection): List<MediaEntry>
     /** Items for [ids] that are still visible (not deleted/trashed), in the order of [ids]. */
     suspend fun loadItems(ids: List<Long>): List<MediaItem>
+    /** Which of [ids] are still in the library, i.e. not in the trash and not deleted. */
+    suspend fun visibleIds(ids: Collection<Long>): Set<Long> = loadItems(ids.toList()).mapTo(HashSet()) { it.id }
     fun uriFor(id: Long): Uri
     /** For each matching image: capture time in millis, or the time it was added when there is none. */
     suspend fun queryDates(selection: MediaSelection): List<Long>
@@ -124,6 +126,11 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
 
     override suspend fun maxId(): Long = withContext(Dispatchers.IO) { scan().maxOfOrNull { it.id } ?: 0L }
 
+    override suspend fun visibleIds(ids: Collection<Long>): Set<Long> = withContext(Dispatchers.IO) {
+        val wanted = ids.toHashSet()
+        scan().mapNotNullTo(HashSet()) { row -> row.id.takeIf { it in wanted } }
+    }
+
     override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> = withContext(Dispatchers.IO) {
         filtered(selection).map { MediaEntry(it.id, SourceKind.classify(it.relativePath, it.bucket)) }
     }
@@ -139,15 +146,6 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
             val sel = "${MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
             resolver.query(collection, ITEM_PROJECTION, sel, chunk.map { it.toString() }.toTypedArray(), null)
                 ?.use { c -> while (c.moveToNext()) c.toItem(::uriFor).let { byId[it.id] = it } }
-        }
-        if (byId.isEmpty()) {
-            // Fallback without a SQL selection: one lookup per photo.
-            for (id in ids) {
-                runCatching {
-                    resolver.query(uriFor(id), ITEM_PROJECTION, null, null, null)
-                        ?.use { c -> if (c.moveToFirst()) c.toItem(::uriFor).let { byId[it.id] = it } }
-                }
-            }
         }
         ids.mapNotNull { byId[it] }
     }

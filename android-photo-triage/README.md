@@ -116,7 +116,7 @@ Yedekleme kurulumu ekranı (sağ üstteki bulut simgesi) bu adımları gösterir
 ## Yapılan doğrulamalar
 
 Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectric ile yapıldı.
-`./gradlew testDebugUnitTest`: **92 test, 0 hata**.
+`./gradlew testDebugUnitTest`: **95 test, 0 hata**.
 
 - `ReviewScenariosTest` (15, tarih aralığı ve çekim tarihine göre bulma dahil; tarih seçince o günün fotoğraflarının kaynaklarıyla listelenmesi dahil): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
   uygulamanın gerçek sorgu, karar ve yedekleme mantığı çalıştırılır:
