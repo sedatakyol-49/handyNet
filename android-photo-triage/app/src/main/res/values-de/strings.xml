@@ -146,5 +146,10 @@
     <string name="period_yesterday">Gestern</string>
     <string name="period_pick">Datum wählen</string>
     <string name="filter_all">Alle</string>
-    <string name="empty_day">An diesem Tag gibt es keine Fotos zu sichten.</string>
+    <string name="empty_day">Keine Fotos an diesem Datum.</string>
+    <string name="period_pick_hint">Einen Tag oder ersten und letzten Tag antippen</string>
+    <plurals name="photos_count">
+        <item quantity="one">%d Foto</item>
+        <item quantity="other">%d Fotos</item>
+    </plurals>
 </resources>

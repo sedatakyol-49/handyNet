@@ -7,11 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberDateRangePickerState
 import app.phototriage.media.SourceKind
 import app.phototriage.review.Period
 import app.phototriage.ui.formatEpochDay
@@ -209,7 +209,7 @@ private fun ReviewGrid(
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
         } else if (state.remaining.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone(day = state.period is Period.Day) }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone(day = state.period != Period.New) }
         } else {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 val item = items[index]
@@ -237,7 +237,11 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
     var pickDate by rememberSaveable { mutableStateOf(false) }
     val today = state.todayEpochDay
     val period = state.period
-    val customDay = (period as? Period.Day)?.epochDay?.takeIf { it != today && it != today - 1 }
+    val custom: Pair<Long, Long>? = when (period) {
+        is Period.Range -> period.fromEpochDay to period.toEpochDay
+        is Period.Day -> period.epochDay.takeIf { it != today && it != today - 1 }?.let { it to it }
+        Period.New -> null
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // 1) Which day?
         ChipRow {
@@ -245,15 +249,19 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
             Chip(stringResource(R.string.period_today), period == Period.Day(today)) { actions.setPeriod(Period.Day(today)) }
             Chip(stringResource(R.string.period_yesterday), period == Period.Day(today - 1)) { actions.setPeriod(Period.Day(today - 1)) }
             Chip(
-                label = if (customDay != null) formatEpochDay(customDay) else stringResource(R.string.period_pick),
-                selected = customDay != null,
+                label = when {
+                    custom == null -> stringResource(R.string.period_pick)
+                    custom.first == custom.second -> formatEpochDay(custom.first)
+                    else -> "${formatEpochDay(custom.first)} – ${formatEpochDay(custom.second)}"
+                },
+                selected = custom != null,
                 icon = Icons.Outlined.DateRange,
             ) { pickDate = true }
         }
         if (!state.loading) {
             val n = state.entries.size
             Text(
-                pluralStringResource(R.plurals.photos_to_review, n, n),
+                pluralStringResource(if (period == Period.New) R.plurals.photos_to_review else R.plurals.photos_count, n, n),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -291,8 +299,9 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
     }
     if (pickDate) {
         val todayUtc = today * 86_400_000L
-        val picker = rememberDatePickerState(
-            initialSelectedDateMillis = ((period as? Period.Day)?.epochDay ?: today) * 86_400_000L,
+        val picker = rememberDateRangePickerState(
+            initialSelectedStartDateMillis = (custom?.first ?: today) * 86_400_000L,
+            initialSelectedEndDateMillis = (custom?.second ?: today) * 86_400_000L,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayUtc
             },
@@ -300,13 +309,28 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
         DatePickerDialog(
             onDismissRequest = { pickDate = false },
             confirmButton = {
-                TextButton(onClick = {
-                    pickDate = false
-                    picker.selectedDateMillis?.let { actions.setPeriod(Period.Day(it / 86_400_000L)) }
-                }) { Text(stringResource(R.string.action_ok)) }
+                TextButton(
+                    enabled = picker.selectedStartDateMillis != null,
+                    onClick = {
+                        pickDate = false
+                        val from = picker.selectedStartDateMillis?.div(86_400_000L) ?: return@TextButton
+                        val to = picker.selectedEndDateMillis?.div(86_400_000L) ?: from
+                        actions.setPeriod(if (from == to) Period.Day(from) else Period.Range(from, to))
+                    },
+                ) { Text(stringResource(R.string.action_ok)) }
             },
             dismissButton = { TextButton(onClick = { pickDate = false }) { Text(stringResource(R.string.action_cancel)) } },
-        ) { DatePicker(state = picker) }
+        ) {
+            // One tap = that day; a second tap on a later day = everything in between.
+            DateRangePicker(
+                state = picker,
+                modifier = Modifier.height(480.dp),
+                title = {
+                    Text(stringResource(R.string.period_pick_hint), Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp))
+                },
+                showModeToggle = false,
+            )
+        }
     }
 }
 

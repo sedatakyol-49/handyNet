@@ -50,7 +50,7 @@ class AppFlowTest {
         compose.onNodeWithText("Yeni").assertIsSelected()
         compose.onNodeWithText("Dün").performClick()
         compose.waitUntil(5_000) {
-            compose.onAllNodes(hasText("Bu tarihte incelenecek fotoğraf yok.")).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText("Bu tarihte fotoğraf yok.")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Dün").assertIsSelected()
 

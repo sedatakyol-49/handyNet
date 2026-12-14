@@ -146,5 +146,10 @@
     <string name="period_yesterday">Dün</string>
     <string name="period_pick">Tarih seç</string>
     <string name="filter_all">Tümü</string>
-    <string name="empty_day">Bu tarihte incelenecek fotoğraf yok.</string>
+    <string name="empty_day">Bu tarihte fotoğraf yok.</string>
+    <string name="period_pick_hint">Bir güne ya da ilk ve son güne dokun</string>
+    <plurals name="photos_count">
+        <item quantity="one">%d fotoğraf</item>
+        <item quantity="other">%d fotoğraf</item>
+    </plurals>
 </resources>

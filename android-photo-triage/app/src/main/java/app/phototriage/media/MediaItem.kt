@@ -50,4 +50,8 @@ data class ReviewWindow(
     val ranges: List<SecRange>,
     /** With partial access the user picked the photos, so the date window is not applied. */
     val ignoreDates: Boolean = false,
+    /** Date browsing: a photo also matches when its capture date (as the gallery shows it) is in the range. */
+    val matchCaptureDate: Boolean = false,
+    /** Date browsing lists every photo of the range, also ones decided before. */
+    val includeDecided: Boolean = false,
 )

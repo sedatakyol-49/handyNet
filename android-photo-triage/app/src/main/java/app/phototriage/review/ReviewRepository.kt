@@ -35,6 +35,8 @@ sealed interface Period {
     data object New : Period
     /** One calendar day, as local epoch day. */
     data class Day(val epochDay: Long) : Period
+    /** Several calendar days, both ends included. */
+    data class Range(val fromEpochDay: Long, val toEpochDay: Long) : Period
 }
 
 data class BackupOutcome(
@@ -53,11 +55,15 @@ fun windowFor(settings: AppSettings, access: AccessLevel): ReviewWindow =
 fun windowFor(period: Period, settings: AppSettings, access: AccessLevel, zone: ZoneId = ZoneId.systemDefault()): ReviewWindow =
     when (period) {
         Period.New -> windowFor(settings, access)
-        is Period.Day -> {
-            val day = LocalDate.ofEpochDay(period.epochDay)
-            ReviewWindow(listOf(SecRange(day.atStartOfDay(zone).toEpochSecond(), day.plusDays(1).atStartOfDay(zone).toEpochSecond())))
-        }
+        is Period.Day -> daysWindow(period.epochDay, period.epochDay, zone)
+        is Period.Range -> daysWindow(period.fromEpochDay, period.toEpochDay, zone)
     }
+
+private fun daysWindow(from: Long, to: Long, zone: ZoneId): ReviewWindow {
+    val start = LocalDate.ofEpochDay(minOf(from, to)).atStartOfDay(zone).toEpochSecond()
+    val end = LocalDate.ofEpochDay(maxOf(from, to)).plusDays(1).atStartOfDay(zone).toEpochSecond()
+    return ReviewWindow(listOf(SecRange(start, end)), matchCaptureDate = true, includeDecided = true)
+}
 
 class ReviewRepository(
     private val source: MediaSource,
@@ -74,6 +80,7 @@ class ReviewRepository(
     suspend fun openGroup(window: ReviewWindow): ReviewGroup {
         val maxId = source.maxId()
         val entries = source.queryEntries(MediaQueries.reviewSelection(window, ownPackage, maxIdInclusive = maxId))
+        if (window.includeDecided) return ReviewGroup(maxId, entries)
         val pending = undecided(entries.map { it.id }).toHashSet()
         return ReviewGroup(maxId, entries.filter { it.id in pending })
     }

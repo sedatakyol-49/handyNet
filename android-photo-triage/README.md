@@ -23,6 +23,9 @@ Uygulama kendisi hiçbir şeyi buluta yüklemez. Yüklemeyi telefonundaki yedekl
 Ana ekranda iki satır düğme var:
 
 1. **Tarih:** `Yeni · Bugün · Dün · Tarih seç`. Dokununca o günün fotoğrafları listelenir.
+   "Tarih seç"te tek güne ya da ilk ve son güne dokunulur (iki tarih arası). Seçilen tarihte, o gün
+   telefona eklenen **veya** o gün çekilmiş bütün fotoğraflar listelenir; daha önce karar verilmiş olanlar da.
+   "Yeni" yalnızca karar verilmemiş, kurulumdan sonra eklenenleri gösterir (`DATE_ADDED`).
    “Yeni”, kurulum gününden beri eklenen ve henüz karar verilmemiş her şeyi gösterir; uygulamayı
    birkaç gün açmazsan o günlerin fotoğrafları burada birikir.
 2. **Kaynak:** `Tümü 28 · Kamera 9 · WhatsApp 12 · Ekran Görüntüleri 4 · İndirilenler 2 · Diğer 1`.
@@ -113,9 +116,9 @@ Yedekleme kurulumu ekranı (sağ üstteki bulut simgesi) bu adımları gösterir
 ## Yapılan doğrulamalar
 
 Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectric ile yapıldı.
-`./gradlew testDebugUnitTest`: **79 test, 0 hata**.
+`./gradlew testDebugUnitTest`: **81 test, 0 hata**.
 
-- `ReviewScenariosTest` (13, tarih seçince o günün fotoğraflarının kaynaklarıyla listelenmesi dahil): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
+- `ReviewScenariosTest` (15, tarih aralığı ve çekim tarihine göre bulma dahil; tarih seçince o günün fotoğraflarının kaynaklarıyla listelenmesi dahil): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
   uygulamanın gerçek sorgu, karar ve yedekleme mantığı çalıştırılır:
   - İlk kurulumda 2000 eski fotoğraf listeye girmiyor, yalnızca bugünküler var.
   - 2020 çekim tarihli, bugün kaydedilen WhatsApp fotoğrafı bugün listede.

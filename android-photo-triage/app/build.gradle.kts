@@ -14,8 +14,8 @@ android {
         applicationId = "app.phototriage"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         // Only ship the three supported UI languages (library translations included).
         resourceConfigurations += listOf("en", "tr", "de")
     }

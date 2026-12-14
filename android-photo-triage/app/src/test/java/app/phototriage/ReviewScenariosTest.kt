@@ -84,9 +84,36 @@ class ReviewScenariosTest {
             listOf(SourceKind.CAMERA, SourceKind.DOWNLOADS, SourceKind.WHATSAPP),
             group.entries.map { it.source },
         )
-        // Already decided photos of that day are not listed again.
+        // A chosen date lists every photo of that day, also ones decided before.
         repo.keep(listOf(dl))
-        assertEquals(listOf(cam, wa), repo.openGroup(w).ids)
+        assertEquals(listOf(cam, dl, wa), repo.openGroup(w).ids)
+    }
+
+    @Test
+    fun pickingADate_alsoFindsPhotosTakenThatDay_butAddedLater() = runBlocking {
+        val zone = ZoneOffset.UTC
+        val picked = LocalDate.ofEpochDay(today / day - 400)
+        val start = picked.atStartOfDay(zone).toEpochSecond()
+        // Taken long ago, copied to this phone later (e.g. phone transfer).
+        val moved = store.add("moved.jpg", "DCIM/Camera/", today - 30 * day, dateTakenMillis = (start + 500) * 1000)
+        store.add("other.jpg", "DCIM/Camera/", today - 30 * day, dateTakenMillis = (start - 500) * 1000)
+
+        assertEquals(listOf(moved), repo.openGroup(windowFor(Period.Day(picked.toEpochDay()), settings(), AccessLevel.FULL, zone)).ids)
+    }
+
+    @Test
+    fun pickingTwoDates_listsEverythingBetweenThem() = runBlocking {
+        val zone = ZoneOffset.UTC
+        val from = LocalDate.ofEpochDay(today / day - 40)
+        val start = from.atStartOfDay(zone).toEpochSecond()
+        val first = store.add("first.jpg", "DCIM/Camera/", start + 10)
+        val middle = store.add("middle.jpg", "Download/", start + day + 10)
+        val last = store.add("last.jpg", "DCIM/Camera/", start + 3 * day - 10)
+        store.add("before.jpg", "DCIM/Camera/", start - 10)
+        store.add("after.jpg", "DCIM/Camera/", start + 3 * day + 10)
+
+        val w = windowFor(Period.Range(from.toEpochDay(), from.toEpochDay() + 2), settings(), AccessLevel.FULL, zone)
+        assertEquals(listOf(last, middle, first), repo.openGroup(w).ids)
     }
 
     @Test

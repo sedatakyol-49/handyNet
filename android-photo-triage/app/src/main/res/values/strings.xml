@@ -158,5 +158,10 @@
     <string name="period_yesterday">Yesterday</string>
     <string name="period_pick">Pick date</string>
     <string name="filter_all">All</string>
-    <string name="empty_day">No photos to review on this day.</string>
+    <string name="empty_day">No photos on this date.</string>
+    <string name="period_pick_hint">Tap one day, or a first and a last day</string>
+    <plurals name="photos_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
 </resources>

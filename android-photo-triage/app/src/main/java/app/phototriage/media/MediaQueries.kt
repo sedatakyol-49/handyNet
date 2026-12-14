@@ -34,7 +34,15 @@ object MediaQueries {
                         "(${MediaColumns.DATE_ADDED} >= ?)"
                     } else {
                         args += r.endSecExclusive.toString()
-                        "(${MediaColumns.DATE_ADDED} >= ? AND ${MediaColumns.DATE_ADDED} < ?)"
+                        val added = "(${MediaColumns.DATE_ADDED} >= ? AND ${MediaColumns.DATE_ADDED} < ?)"
+                        if (window.matchCaptureDate) {
+                            // DATE_TAKEN is in milliseconds.
+                            args += (r.startSec * 1000).toString()
+                            args += (r.endSecExclusive * 1000).toString()
+                            "($added OR (${MediaColumns.DATE_TAKEN} >= ? AND ${MediaColumns.DATE_TAKEN} < ?))"
+                        } else {
+                            added
+                        }
                     }
                 }
             }
