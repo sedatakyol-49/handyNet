@@ -164,4 +164,10 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
+    <string name="library_none">The app cannot find any photos on this phone. Photos that are only in the cloud are not on the phone.</string>
+    <string name="empty_partial">Only the photos you allowed are visible. Allow all photos to see every date.</string>
+    <plurals name="library_summary">
+        <item quantity="one">This app sees %1$d photo on the phone, from %2$s to %3$s.</item>
+        <item quantity="other">This app sees %1$d photos on the phone, from %2$s to %3$s.</item>
+    </plurals>
 </resources>

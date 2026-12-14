@@ -172,6 +172,14 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
     }
 
     @Test
+    fun emptyDate() {
+        review(baseState.copy(period = Period.Range(20_544L, 20_787L), entries = emptyList(), remaining = emptyList(), selection = emptySet(), newCount = 0,
+            library = app.phototriage.review.LibraryStats(1234, 1_700_000_000_000L, 1_765_000_000_000L)))
+        capture("emptydate")
+        assertTextsFit()
+    }
+
+    @Test
     fun viewer() {
         compose.setContent {
             Localized {

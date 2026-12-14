@@ -39,6 +39,9 @@ sealed interface Period {
     data class Range(val fromEpochDay: Long, val toEpochDay: Long) : Period
 }
 
+/** What the app can see at all, to explain an empty date. */
+data class LibraryStats(val count: Int, val oldestMillis: Long, val newestMillis: Long)
+
 data class BackupOutcome(
     val added: List<Long>,
     val alreadyInAlbum: List<Long>,
@@ -83,6 +86,12 @@ class ReviewRepository(
         if (window.includeDecided) return ReviewGroup(maxId, entries)
         val pending = undecided(entries.map { it.id }).toHashSet()
         return ReviewGroup(maxId, entries.filter { it.id in pending })
+    }
+
+    /** All photos the app can read (any date), excluding the backup album. */
+    suspend fun libraryStats(): LibraryStats {
+        val dates = source.queryDates(MediaQueries.reviewSelection(ReviewWindow(emptyList(), ignoreDates = true), ownPackage)).filter { it > 0 }
+        return LibraryStats(dates.size, dates.minOrNull() ?: 0, dates.maxOrNull() ?: 0)
     }
 
     suspend fun countPending(window: ReviewWindow): Int =

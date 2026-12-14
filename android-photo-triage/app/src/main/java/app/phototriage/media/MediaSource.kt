@@ -23,6 +23,15 @@ interface MediaSource {
     /** Items for [ids] that are still visible (not deleted/trashed), in the order of [ids]. */
     suspend fun loadItems(ids: List<Long>): List<MediaItem>
     fun uriFor(id: Long): Uri
+    /** For each matching image: capture time in millis, or the time it was added when there is none. */
+    suspend fun queryDates(selection: MediaSelection): List<Long>
+}
+
+internal val DATE_PROJECTION = arrayOf(MediaColumns.DATE_TAKEN, MediaColumns.DATE_ADDED)
+
+internal fun Cursor.effectiveDateMillis(): Long {
+    val taken = if (isNull(0)) 0L else getLong(0)
+    return if (taken > 0) taken else (if (isNull(1)) 0L else getLong(1)) * 1000
 }
 
 /** Copies into the backup album. */
@@ -93,6 +102,16 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
         resolver.query(collection, ENTRY_PROJECTION, args, null)?.use { c ->
             while (c.moveToNext()) out += MediaEntry(c.getLong(0), SourceKind.classify(c.getString(1), c.getString(2)))
         }
+        out
+    }
+
+    override suspend fun queryDates(selection: MediaSelection): List<Long> = withContext(Dispatchers.IO) {
+        val args = Bundle().apply {
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.sql)
+            putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selection.args)
+        }
+        val out = ArrayList<Long>()
+        resolver.query(collection, DATE_PROJECTION, args, null)?.use { c -> while (c.moveToNext()) out += c.effectiveDateMillis() }
         out
     }
 

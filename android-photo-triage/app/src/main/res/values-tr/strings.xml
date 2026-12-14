@@ -152,4 +152,10 @@
         <item quantity="one">%d fotoğraf</item>
         <item quantity="other">%d fotoğraf</item>
     </plurals>
+    <string name="library_none">Uygulama telefonda hiç fotoğraf bulamıyor. Yalnızca bulutta olan fotoğraflar telefonda değildir.</string>
+    <string name="empty_partial">Sadece izin verdiğin fotoğraflar görünüyor. Her tarihi görmek için tüm fotoğraflara izin ver.</string>
+    <plurals name="library_summary">
+        <item quantity="one">Uygulama telefonda %1$d fotoğraf görüyor: %2$s – %3$s arası.</item>
+        <item quantity="other">Uygulama telefonda %1$d fotoğraf görüyor: %2$s – %3$s arası.</item>
+    </plurals>
 </resources>

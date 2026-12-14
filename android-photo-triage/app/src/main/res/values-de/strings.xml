@@ -152,4 +152,10 @@
         <item quantity="one">%d Foto</item>
         <item quantity="other">%d Fotos</item>
     </plurals>
+    <string name="library_none">Die App findet keine Fotos auf dem Handy. Fotos, die nur in der Cloud liegen, sind nicht auf dem Handy.</string>
+    <string name="empty_partial">Nur die erlaubten Fotos sind sichtbar. Erlaube alle Fotos, um jedes Datum zu sehen.</string>
+    <plurals name="library_summary">
+        <item quantity="one">Die App sieht %1$d Foto auf dem Handy, vom %2$s bis %3$s.</item>
+        <item quantity="other">Die App sieht %1$d Fotos auf dem Handy, vom %2$s bis %3$s.</item>
+    </plurals>
 </resources>

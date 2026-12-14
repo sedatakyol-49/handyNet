@@ -21,6 +21,7 @@ import app.phototriage.media.MediaItem
 import app.phototriage.media.SourceKind
 import app.phototriage.media.MediaSource
 import app.phototriage.review.BackupOutcome
+import app.phototriage.review.LibraryStats
 import app.phototriage.review.Period
 import app.phototriage.review.ReviewGroup
 import app.phototriage.review.windowFor
@@ -64,6 +65,10 @@ data class ReviewUiState(
     val newCount: Int = 0,
     val selection: Set<Long> = emptySet(),
     val busy: Boolean = false,
+    /** Shown when a date has no photos: how many photos the app can see in total, and of which dates. */
+    val library: LibraryStats? = null,
+    /** Why loading failed, shown instead of "no photos". */
+    val loadError: String? = null,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
     /** Photo count per source, only sources that have photos, in a fixed order. */
@@ -173,16 +178,19 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
                 _state.update { it.copy(loading = false, newCount = 0, selection = emptySet()) }
                 return@launch
             }
-            _state.update { it.copy(loading = true) }
+            _state.update { it.copy(loading = true, loadError = null) }
             try {
                 val g = repo.openGroup(window())
                 group = g
                 setEntries(g.entries)
-                _state.update { it.copy(loading = false, newCount = 0, selection = emptySet()) }
+                val library = if (g.entries.isEmpty()) runCatching { repo.libraryStats() }.getOrNull() else null
+                _state.update { it.copy(loading = false, newCount = 0, selection = emptySet(), library = library) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false) }
+                group = null
+                setEntries(emptyList())
+                _state.update { it.copy(loading = false, loadError = e.message ?: e.javaClass.simpleName) }
                 _messages.send(UiMessage.LoadError)
             }
         }

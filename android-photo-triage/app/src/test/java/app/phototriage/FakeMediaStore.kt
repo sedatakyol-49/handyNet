@@ -7,7 +7,9 @@ import android.provider.MediaStore.MediaColumns
 import app.phototriage.media.AlbumCopy
 import app.phototriage.media.AlbumWriter
 import app.phototriage.media.BackupNames
+import app.phototriage.media.DATE_PROJECTION
 import app.phototriage.media.ENTRY_PROJECTION
+import app.phototriage.media.effectiveDateMillis
 import app.phototriage.media.ITEM_PROJECTION
 import app.phototriage.media.MediaEntry
 import app.phototriage.media.SourceKind
@@ -89,6 +91,10 @@ class FakeMediaStore : MediaSource {
     }
 
     override fun uriFor(id: Long): Uri = Uri.parse("content://media/external/images/media/$id")
+
+    override suspend fun queryDates(selection: MediaSelection): List<Long> =
+        db.query("images", DATE_PROJECTION, "($implicit) AND (${selection.sql})", selection.args, null, null, null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.effectiveDateMillis()) } }
 }
 
 /** Album writer on the fake store; it behaves like MediaStoreAlbumWriter (unique names, no partial files). */

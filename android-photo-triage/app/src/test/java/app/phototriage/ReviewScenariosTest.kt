@@ -102,6 +102,18 @@ class ReviewScenariosTest {
     }
 
     @Test
+    fun emptyDate_explainsWhatTheAppCanSee() = runBlocking {
+        val old = store.add("old.jpg", "DCIM/Camera/", today - 100 * day)
+        store.add("new.jpg", "WhatsApp/Media/WhatsApp Images/", today - day, dateTakenMillis = 0)
+        store.add("copy.jpg", "Pictures/Yedeklenecekler/", today)
+        val stats = repo.libraryStats()
+        assertEquals(2, stats.count)
+        assertEquals((today - 100 * day) * 1000, stats.oldestMillis)
+        assertEquals((today - day) * 1000, stats.newestMillis)
+        assertEquals(listOf(old), repo.openGroup(windowFor(Period.Day((today - 100 * day) / day), settings(), AccessLevel.FULL, ZoneOffset.UTC)).ids)
+    }
+
+    @Test
     fun pickingTwoDates_listsEverythingBetweenThem() = runBlocking {
         val zone = ZoneOffset.UTC
         val from = LocalDate.ofEpochDay(today / day - 40)

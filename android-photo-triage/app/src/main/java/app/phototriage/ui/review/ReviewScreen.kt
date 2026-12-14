@@ -209,7 +209,7 @@ private fun ReviewGrid(
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             }
         } else if (state.remaining.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone(day = state.period != Period.New) }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "empty") { AllDone(state, actions) }
         } else {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 val item = items[index]
@@ -374,18 +374,49 @@ private fun Banner(text: String, action: String, onAction: () -> Unit, container
 }
 
 @Composable
-private fun AllDone(day: Boolean) {
-    Column(Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(AppIcons.DoneAll, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(8.dp))
-        if (day) {
-            Text(stringResource(R.string.empty_day), textAlign = TextAlign.Center)
-        } else {
-            Text(stringResource(R.string.home_all_done_title), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.home_all_done_body), textAlign = TextAlign.Center)
+private fun AllDone(state: ReviewUiState, actions: ReviewActions) {
+    val day = state.period != Period.New
+    Column(
+        Modifier.fillMaxWidth().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!day && state.loadError == null) {
+            Icon(AppIcons.DoneAll, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        when {
+            state.loadError != null -> {
+                Text(stringResource(R.string.error_load), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(state.loadError, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            }
+            day -> Text(stringResource(R.string.empty_day), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            else -> {
+                Text(stringResource(R.string.home_all_done_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.home_all_done_body), textAlign = TextAlign.Center)
+            }
+        }
+        // Explain what the app can see, so an empty date is not a mystery.
+        val lib = state.library
+        if (lib != null && state.loadError == null) {
+            val text = if (lib.count == 0) {
+                stringResource(R.string.library_none)
+            } else {
+                pluralStringResource(
+                    R.plurals.library_summary, lib.count, lib.count,
+                    formatEpochDay(lib.oldestMillis.toLocalEpochDay()), formatEpochDay(lib.newestMillis.toLocalEpochDay()),
+                )
+            }
+            Text(text, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (state.access == AccessLevel.PARTIAL) {
+            Text(stringResource(R.string.empty_partial), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = actions::requestAccess) { Text(stringResource(R.string.partial_expand)) }
         }
     }
 }
+
+private fun Long.toLocalEpochDay(): Long =
+    java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
