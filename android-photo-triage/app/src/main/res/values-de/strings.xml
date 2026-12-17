@@ -20,13 +20,8 @@
     <string name="onb_permission_button">Fotozugriff erlauben</string>
     <string name="onb_permission_denied">Ohne Fotozugriff kann nichts angezeigt werden.</string>
 
-    <string name="home_title">Sichten</string>
-    <plurals name="photos_to_review">
-        <item quantity="one">%d Foto zu sichten</item>
-        <item quantity="other">%d Fotos zu sichten</item>
-    </plurals>
     <string name="home_all_done_title">Alles erledigt</string>
-    <string name="home_all_done_body">Keine Fotos zu sichten. Neue erscheinen hier.</string>
+    <string name="home_all_done_body">Nichts zu sichten. Neue Fotos und Videos erscheinen hier.</string>
     <plurals name="new_photos_arrived">
         <item quantity="one">%d neues Foto</item>
         <item quantity="other">%d neue Fotos</item>
@@ -63,25 +58,25 @@
     <string name="cd_photo">Foto, %1$s</string>
 
     <plurals name="msg_trashed">
-        <item quantity="one">%d Foto in den Papierkorb verschoben</item>
-        <item quantity="other">%d Fotos in den Papierkorb verschoben</item>
+        <item quantity="one">%d Element in den Papierkorb verschoben</item>
+        <item quantity="other">%d Elemente in den Papierkorb verschoben</item>
     </plurals>
     <string name="msg_trash_cancelled">Abgebrochen. Die Fotos warten weiter.</string>
     <plurals name="msg_kept">
-        <item quantity="one">%d Foto auf dem Handy behalten</item>
-        <item quantity="other">%d Fotos auf dem Handy behalten</item>
+        <item quantity="one">%d Element auf dem Handy behalten</item>
+        <item quantity="other">%d Elemente auf dem Handy behalten</item>
     </plurals>
     <plurals name="msg_backup_added">
-        <item quantity="one">%1$d Foto zum Album „%2$s“ hinzugefügt</item>
-        <item quantity="other">%1$d Fotos zum Album „%2$s“ hinzugefügt</item>
+        <item quantity="one">%1$d Element zum Album „%2$s“ hinzugefügt</item>
+        <item quantity="other">%1$d Elemente zum Album „%2$s“ hinzugefügt</item>
     </plurals>
     <plurals name="msg_backup_already">
-        <item quantity="one">%d Foto war schon im Album</item>
-        <item quantity="other">%d Fotos waren schon im Album</item>
+        <item quantity="one">%d Element war schon im Album</item>
+        <item quantity="other">%d Elemente waren schon im Album</item>
     </plurals>
     <plurals name="msg_backup_failed">
-        <item quantity="one">%d Foto konnte nicht kopiert werden und bleibt in der Liste.</item>
-        <item quantity="other">%d Fotos konnten nicht kopiert werden und bleiben in der Liste.</item>
+        <item quantity="one">%d Element konnte nicht kopiert werden und bleibt in der Liste.</item>
+        <item quantity="other">%d Elemente konnten nicht kopiert werden und bleiben in der Liste.</item>
     </plurals>
     <string name="error_storage_full">Nicht genug freier Speicher für die Kopie.</string>
     <string name="error_load">Fotos konnten nicht geladen werden.</string>
@@ -92,7 +87,7 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_language">Sprache</string>
     <string name="settings_reminder">Tägliche Erinnerung</string>
-    <string name="settings_reminder_desc">Etwa einmal täglich zur gewählten Zeit, nur wenn Fotos warten.</string>
+    <string name="settings_reminder_desc">Jeden Tag zur gewählten Zeit, nur wenn Fotos oder Videos warten.</string>
     <string name="settings_reminder_time">Uhrzeit: %1$s</string>
     <string name="settings_reminder_change_time">Uhrzeit ändern</string>
     <string name="settings_notif_denied">Benachrichtigungen sind nicht erlaubt. Erlaube sie in den App-Einstellungen, um erinnert zu werden.</string>
@@ -106,11 +101,11 @@
     <string name="access_none">Kein Zugriff</string>
 
     <string name="notif_channel_name">Tägliche Erinnerung</string>
-    <string name="notif_channel_desc">Meldet sich, wenn neue Fotos auf die Sichtung warten.</string>
-    <string name="notif_title">Fotos zu sichten</string>
+    <string name="notif_channel_desc">Meldet sich, wenn Fotos und Videos auf die Sichtung warten.</string>
+    <string name="notif_title">Zeit, deine Fotos zu sichten</string>
     <plurals name="notif_text">
-        <item quantity="one">%d Foto wartet auf dich</item>
-        <item quantity="other">%d Fotos warten auf dich</item>
+        <item quantity="one">%d Foto oder Video wartet</item>
+        <item quantity="other">%d Fotos und Videos warten</item>
     </plurals>
 
     <string name="guide_title">Backup einrichten</string>
@@ -146,7 +141,7 @@
     <string name="period_yesterday">Gestern</string>
     <string name="period_pick">Datum wählen</string>
     <string name="filter_all">Alle</string>
-    <string name="empty_day">Keine Fotos an diesem Datum.</string>
+    <string name="empty_day">Keine Fotos oder Videos an diesem Datum.</string>
     <string name="period_pick_hint">Einen Tag oder ersten und letzten Tag antippen</string>
     <plurals name="photos_count">
         <item quantity="one">%d Foto</item>
@@ -159,4 +154,25 @@
         <item quantity="other">Die App sieht %1$d Fotos auf dem Handy, vom %2$s bis %3$s.</item>
     </plurals>
     <string name="diagnostics_title">Technische Info (schick mir davon einen Screenshot):</string>
+    <string name="filter_videos">Videos</string>
+    <string name="summary_to_review">zu sichten</string>
+    <string name="summary_on_date">an diesem Datum</string>
+    <string name="videos_missing_banner">Videos werden noch nicht angezeigt.</string>
+    <string name="videos_missing_action">Videos anzeigen</string>
+    <string name="cd_video">Video, %1$s</string>
+    <string name="viewer_play">Abspielen</string>
+    <string name="reminder_title">Tägliche Erinnerung</string>
+    <string name="reminder_sheet_desc">Jeden Tag um diese Uhrzeit eine Benachrichtigung, wenn Fotos oder Videos warten.</string>
+    <string name="reminder_change_time">Tippen für eine andere Uhrzeit</string>
+    <string name="reminder_enable">Täglich um %1$s erinnern</string>
+    <string name="reminder_save">Speichern: %1$s</string>
+    <string name="reminder_disable">Ausschalten</string>
+    <string name="reminder_try">Jetzt testen</string>
+    <string name="reminder_set_message">Erinnerung täglich um %1$s eingestellt</string>
+    <string name="reminder_off_message">Erinnerung ausgeschaltet</string>
+    <string name="notif_text_none">Gerade wartet nichts. So sieht die Erinnerung aus.</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d Video</item>
+        <item quantity="other">%d Videos</item>
+    </plurals>
 </resources>

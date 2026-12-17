@@ -72,7 +72,10 @@ internal val ITEM_PROJECTION = arrayOf(
     MediaColumns.BUCKET_DISPLAY_NAME,
 )
 
-internal fun Cursor.toItem(uriFor: (Long) -> Uri): MediaItem {
+/** Videos also have a length. */
+internal val VIDEO_ITEM_PROJECTION = ITEM_PROJECTION + MediaColumns.DURATION
+
+internal fun Cursor.toItem(uriFor: (Long) -> Uri, isVideo: Boolean = false): MediaItem {
     val id = getLong(0)
     val path = getString(2)
     return MediaItem(
@@ -85,20 +88,21 @@ internal fun Cursor.toItem(uriFor: (Long) -> Uri): MediaItem {
         dateAdded = if (isNull(5)) 0L else getLong(5),
         dateTaken = if (isNull(6)) 0L else getLong(6),
         source = SourceKind.classify(path, getString(7)),
+        isVideo = isVideo,
+        durationMs = if (isVideo && columnCount > 8 && !isNull(8)) getLong(8) else 0L,
     )
 }
 
+/** Photos and videos from the phone's media library. Both live in one table, so ids never collide. */
 class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
-    private val collection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    private val images: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    private val videos: Uri = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    /** Ids seen as videos in the last listing; everything else is addressed as a photo. */
+    private val videoIds: MutableSet<Long> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
 
-    override fun uriFor(id: Long): Uri = ContentUris.withAppendedId(collection, id)
+    override fun uriFor(id: Long): Uri = ContentUris.withAppendedId(if (id in videoIds) videos else images, id)
 
-    /**
-     * Every image row the app may read, without any SQL filter. A null cursor means the
-     * media provider did not answer, which is an error, not "no photos".
-     */
-    private fun scan(): List<MediaRow> {
-        val out = ArrayList<MediaRow>()
+    private fun scanCollection(collection: Uri, isVideo: Boolean, out: MutableList<MediaRow>) {
         val cursor = try {
             resolver.query(collection, ROW_PROJECTION, null, null, null)
         } catch (e: IllegalArgumentException) {
@@ -115,9 +119,24 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
                     dateAdded = if (c.isNull(3)) 0L else c.getLong(3),
                     dateTaken = if (c.isNull(4)) 0L else c.getLong(4),
                     owner = if (hasOwner) c.getString(5) else null,
+                    isVideo = isVideo,
                 )
             }
         }
+    }
+
+    /**
+     * Every photo and video row the app may read, without any SQL filter. A null cursor for
+     * photos means the media provider did not answer, which is an error, not "no photos".
+     * Videos are optional: without video access the photo list still works.
+     */
+    private fun scan(): List<MediaRow> {
+        val out = ArrayList<MediaRow>()
+        scanCollection(images, isVideo = false, out)
+        val videoRows = ArrayList<MediaRow>()
+        runCatching { scanCollection(videos, isVideo = true, videoRows) }
+        videoRows.forEach { videoIds += it.id }
+        out += videoRows
         return out
     }
 
@@ -132,7 +151,7 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
     }
 
     override suspend fun queryEntries(selection: MediaSelection): List<MediaEntry> = withContext(Dispatchers.IO) {
-        filtered(selection).map { MediaEntry(it.id, SourceKind.classify(it.relativePath, it.bucket)) }
+        filtered(selection).map { MediaEntry(it.id, SourceKind.classify(it.relativePath, it.bucket), it.isVideo) }
     }
 
     override suspend fun queryDates(selection: MediaSelection): List<Long> = withContext(Dispatchers.IO) {
@@ -142,18 +161,31 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource {
     override suspend fun loadItems(ids: List<Long>): List<MediaItem> = withContext(Dispatchers.IO) {
         if (ids.isEmpty()) return@withContext emptyList()
         val byId = HashMap<Long, MediaItem>(ids.size)
-        for (chunk in ids.chunked(400)) {
-            val sel = "${MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
-            resolver.query(collection, ITEM_PROJECTION, sel, chunk.map { it.toString() }.toTypedArray(), null)
-                ?.use { c -> while (c.moveToNext()) c.toItem(::uriFor).let { byId[it.id] = it } }
+        for ((collection, isVideo) in listOf(images to false, videos to true)) {
+            for (chunk in ids.chunked(400)) {
+                val sel = "${MediaColumns._ID} IN (${chunk.joinToString(",") { "?" }})"
+                runCatching {
+                    resolver.query(collection, if (isVideo) VIDEO_ITEM_PROJECTION else ITEM_PROJECTION, sel, chunk.map { it.toString() }.toTypedArray(), null)?.use { c ->
+                        while (c.moveToNext()) {
+                            val item = c.toItem({ ContentUris.withAppendedId(collection, it) }, isVideo)
+                            byId[item.id] = item
+                            if (isVideo) videoIds += item.id
+                        }
+                    }
+                }.onFailure { if (!isVideo) throw it }
+            }
         }
         ids.mapNotNull { byId[it] }
     }
 }
 
 class MediaStoreAlbumWriter(private val resolver: ContentResolver) : AlbumWriter {
-    private val insertCollection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-    private val readCollection: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+    private val imageInsert: Uri = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    private val videoInsert: Uri = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+    private val readCollections = listOf(
+        MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL),
+        MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL),
+    )
 
     override suspend fun exists(uri: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
@@ -170,8 +202,12 @@ class MediaStoreAlbumWriter(private val resolver: ContentResolver) : AlbumWriter
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
         }
         val names = HashSet<String>()
-        resolver.query(readCollection, arrayOf(MediaColumns.DISPLAY_NAME), args, null)?.use { c ->
-            while (c.moveToNext()) c.getString(0)?.let(names::add)
+        for (collection in readCollections) {
+            runCatching {
+                resolver.query(collection, arrayOf(MediaColumns.DISPLAY_NAME), args, null)?.use { c ->
+                    while (c.moveToNext()) c.getString(0)?.let(names::add)
+                }
+            }
         }
         return names
     }
@@ -179,18 +215,20 @@ class MediaStoreAlbumWriter(private val resolver: ContentResolver) : AlbumWriter
     override suspend fun copyToAlbum(item: MediaItem): AlbumCopy = withContext(Dispatchers.IO) {
         val fallbackExt = when (item.mimeType) {
             "image/png" -> ".png"; "image/webp" -> ".webp"; "image/heic", "image/heif" -> ".heic"; "image/gif" -> ".gif"
-            else -> ".jpg"
+            "video/3gpp" -> ".3gp"; "video/webm" -> ".webm"
+            else -> if (item.isVideo) ".mp4" else ".jpg"
         }
-        val desired = item.displayName?.takeIf { it.isNotBlank() } ?: "IMG_${item.id}$fallbackExt"
+        val prefix = if (item.isVideo) "VID" else "IMG"
+        val desired = item.displayName?.takeIf { it.isNotBlank() } ?: "${prefix}_${item.id}$fallbackExt"
         val name = BackupNames.unique(desired, namesInAlbum())
         val values = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, name)
-            put(MediaColumns.MIME_TYPE, item.mimeType ?: "image/jpeg")
+            put(MediaColumns.MIME_TYPE, item.mimeType ?: if (item.isVideo) "video/mp4" else "image/jpeg")
             put(MediaColumns.RELATIVE_PATH, MediaQueries.BACKUP_RELATIVE_PATH)
             // Hidden from other apps until the copy is complete.
             put(MediaColumns.IS_PENDING, 1)
         }
-        val target = resolver.insert(insertCollection, values) ?: throw IOException("insert failed")
+        val target = resolver.insert(if (item.isVideo) videoInsert else imageInsert, values) ?: throw IOException("insert failed")
         try {
             // Byte-for-byte copy: no re-compression, EXIF stays intact.
             val copied = (resolver.openInputStream(item.uri) ?: throw IOException("cannot read source")).use { input ->

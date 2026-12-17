@@ -17,16 +17,19 @@ import javax.xml.parsers.DocumentBuilderFactory
 class LocalizationTest {
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
 
-    private fun count(n: Int) = ctx.resources.getQuantityString(R.plurals.photos_to_review, n, n)
+    private fun count(n: Int) = ctx.resources.getQuantityString(R.plurals.photos_count, n, n)
+    private fun videos(n: Int) = ctx.resources.getQuantityString(R.plurals.videos_count, n, n)
 
     @Test
     @Config(qualifiers = "tr")
     fun turkish() {
-        assertEquals("İncelenecek 28 fotoğraf", count(28))
+        assertEquals("28 fotoğraf", count(28))
+        assertEquals("3 video", videos(3))
+        assertEquals("incelenecek", ctx.getString(R.string.summary_to_review))
         assertEquals("Yedeklenecekler", ctx.getString(R.string.backup_album_name))
         assertEquals("Çöpe at", ctx.getString(R.string.action_trash))
         assertEquals(
-            "2 fotoğraf Yedeklenecekler albümüne eklendi",
+            "2 dosya Yedeklenecekler albümüne eklendi",
             ctx.resources.getQuantityString(R.plurals.msg_backup_added, 2, 2, ctx.getString(R.string.backup_album_name)),
         )
     }
@@ -34,22 +37,24 @@ class LocalizationTest {
     @Test
     @Config(qualifiers = "de")
     fun german() {
-        assertEquals("1 Foto zu sichten", count(1))
-        assertEquals("28 Fotos zu sichten", count(28))
+        assertEquals("1 Foto", count(1))
+        assertEquals("28 Fotos", count(28))
+        assertEquals("1 Video", videos(1))
         assertEquals("Systemsprache", ctx.getString(R.string.lang_system))
     }
 
     @Test
     @Config(qualifiers = "en")
     fun english() {
-        assertEquals("1 photo to review", count(1))
-        assertEquals("28 photos to review", count(28))
+        assertEquals("1 photo", count(1))
+        assertEquals("28 photos", count(28))
+        assertEquals("2 videos", videos(2))
     }
 
     @Test
     @Config(qualifiers = "fr")
     fun unsupportedLanguage_fallsBackToEnglish() {
-        assertEquals("28 photos to review", count(28))
+        assertEquals("28 photos", count(28))
         assertEquals("Move to trash", ctx.getString(R.string.action_trash))
     }
 

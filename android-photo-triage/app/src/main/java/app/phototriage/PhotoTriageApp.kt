@@ -9,6 +9,7 @@ import app.phototriage.media.MediaStoreSource
 import app.phototriage.media.MediaStoreTrashRequester
 import app.phototriage.media.ThumbnailFetcher
 import app.phototriage.reminder.Notifications
+import app.phototriage.reminder.ReminderScheduler
 import app.phototriage.review.ReviewRepository
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -25,6 +26,8 @@ class PhotoTriageApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Notifications.ensureChannel(LanguageManager.localizedContext(this, settings))
+        // Moves an existing reminder from the old background job to the alarm, and keeps it set.
+        runCatching { ReminderScheduler.reschedule(this) }
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)

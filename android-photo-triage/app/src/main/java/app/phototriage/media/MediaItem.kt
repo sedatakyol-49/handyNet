@@ -32,10 +32,13 @@ data class MediaItem(
     /** Millis; capture time from EXIF, may be 0. Not used for filtering. */
     val dateTaken: Long,
     val source: SourceKind,
+    val isVideo: Boolean = false,
+    /** Video length in millis; 0 for photos. */
+    val durationMs: Long = 0,
 )
 
 /** Id and source of one image; enough to count and filter without loading details. */
-data class MediaEntry(val id: Long, val source: SourceKind)
+data class MediaEntry(val id: Long, val source: SourceKind, val isVideo: Boolean = false)
 
 /** The columns the review filter looks at. dateAdded in seconds, dateTaken in millis (0 = unknown). */
 data class MediaRow(
@@ -45,6 +48,7 @@ data class MediaRow(
     val dateAdded: Long,
     val dateTaken: Long,
     val owner: String?,
+    val isVideo: Boolean = false,
 )
 
 /**

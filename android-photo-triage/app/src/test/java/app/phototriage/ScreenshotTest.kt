@@ -56,6 +56,10 @@ import java.util.Locale
  * that no text is cut off (ellipsis) or broken in the middle of a word.
  * Images land in app/build/outputs/roborazzi.
  */
+private object ApplicationProviderHolder {
+    val app get() = androidx.test.core.app.ApplicationProvider.getApplicationContext<PhotoTriageApp>()
+}
+
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w480dp-h1000dp-xhdpi")
@@ -77,13 +81,18 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
         SourceKind.CAMERA, SourceKind.WHATSAPP, SourceKind.SCREENSHOTS, SourceKind.DOWNLOADS, SourceKind.OTHER,
         SourceKind.WHATSAPP, SourceKind.CAMERA, SourceKind.CAMERA, SourceKind.WHATSAPP,
     ).mapIndexed { i, s ->
-        MediaItem(i + 1L, Uri.parse("content://media/external/images/media/${i + 1}"), "IMG_$i.jpg", null, "image/jpeg", 1, 0, 0, s)
+        // Two of them are videos (a WhatsApp clip and a long camera video).
+        val video = i == 1 || i == 6
+        MediaItem(
+            i + 1L, Uri.parse("content://media/external/images/media/${i + 1}"), "IMG_$i.jpg", null, "image/jpeg", 1, 0, 0, s,
+            isVideo = video, durationMs = if (i == 1) 14_000 else if (i == 6) 3_725_000 else 0,
+        )
     }
     private val colors = listOf(0xFF8DB596, 0xFFE3B778, 0xFF7FA7C9, 0xFFC98A7F, 0xFFA28FC9, 0xFF9CC9B7, 0xFFC9C17F, 0xFF7FC9C4, 0xFFB5A08D)
 
     // 28 photos: 12 WhatsApp, 9 camera, 4 screenshots, 2 downloads, 1 other.
     private val sampleEntries = (List(12) { SourceKind.WHATSAPP } + List(9) { SourceKind.CAMERA } + List(4) { SourceKind.SCREENSHOTS } +
-        List(2) { SourceKind.DOWNLOADS } + SourceKind.OTHER).mapIndexed { i, k -> MediaEntry(i + 1L, k) }
+        List(2) { SourceKind.DOWNLOADS } + SourceKind.OTHER).mapIndexed { i, k -> MediaEntry(i + 1L, k, isVideo = i == 1 || i == 6 || i == 13) }
 
     private val baseState = ReviewUiState(
         access = AccessLevel.PARTIAL,
@@ -116,11 +125,11 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
         }
     }
 
-    private fun review(state: ReviewUiState) {
+    private fun review(state: ReviewUiState, reminderTime: String? = null) {
         compose.setContent {
             Localized {
                 val paging = remember { flowOf(PagingData.from(items)) }.collectAsLazyPagingItems()
-                ReviewContent(state, paging, ReviewActions(), remember { SnackbarHostState() }) { item, m ->
+                ReviewContent(state, paging, ReviewActions(), remember { SnackbarHostState() }, reminderTime) { item, m ->
                     Box(m.background(Color(colors[(item.id - 1).toInt()])))
                 }
             }
@@ -162,6 +171,30 @@ class ScreenshotTest(private val lang: String, private val widthDp: Int, private
         capture("home")
         // Badges on 104dp thumbnails may ellipsize; everything else must fit.
         assertTextsFit(allowEllipsis = sourceLabels())
+    }
+
+    @Test
+    fun homeScreen_withReminderAndAllAccess() {
+        review(baseState.copy(access = AccessLevel.FULL, newCount = 0), reminderTime = "20:00")
+        capture("home_full")
+        assertTextsFit(allowEllipsis = sourceLabels())
+    }
+
+    @Test
+    fun reminderSheet() {
+        // The sheet is its own window and takes the app's language and font size, as on the phone.
+        org.robolectric.RuntimeEnvironment.setQualifiers("+$lang")
+        org.robolectric.RuntimeEnvironment.setFontScale(fontScale)
+        Locale.setDefault(Locale.forLanguageTag(lang))
+        compose.setContent {
+            Localized {
+                app.phototriage.ui.reminder.ReminderSheet(
+                    ApplicationProviderHolder.app, onDismiss = {}, onMessage = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        com.github.takahirom.roborazzi.captureScreenRoboImage("build/outputs/roborazzi/reminder_${lang}_${widthDp}dp_x$fontScale.png")
     }
 
     @Test

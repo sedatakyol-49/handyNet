@@ -1,5 +1,12 @@
 package app.phototriage.ui
 
+import app.phototriage.ui.reminder.ReminderSheet
+import app.phototriage.ui.reminder.formatTime
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -123,6 +130,7 @@ private fun NavHostContent(
         }
         composable("review") {
             val model = vm ?: return@composable
+            var showReminder by rememberSaveable { mutableStateOf(false) }
             val state by model.state.collectAsStateWithLifecycle()
             val items = model.pages.collectAsLazyPagingItems()
             val actions = remember(model) {
@@ -142,9 +150,17 @@ private fun NavHostContent(
                     override fun openGuide() = nav.navigate("guide")
                     override fun setPeriod(period: Period) = model.setPeriod(period)
                     override fun setSource(source: SourceKind?) = model.setSourceFilter(source)
+                    override fun setVideosOnly() = model.setVideosOnly()
+                    override fun openReminder() { showReminder = true }
                 }
             }
-            ReviewContent(state, items, actions, snackbar)
+            val settings by app.settings.state.collectAsStateWithLifecycle()
+            val reminderTime = if (settings.reminderEnabled) formatTime(settings.reminderHour, settings.reminderMinute) else null
+            ReviewContent(state, items, actions, snackbar, reminderTime = reminderTime)
+            if (showReminder) {
+                val scope = rememberCoroutineScope()
+                ReminderSheet(app, onDismiss = { showReminder = false }, onMessage = { msg -> scope.launch { snackbar.showSnackbar(msg) } })
+            }
         }
         composable("viewer/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
             val model = vm ?: return@composable

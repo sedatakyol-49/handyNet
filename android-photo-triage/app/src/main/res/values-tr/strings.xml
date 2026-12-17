@@ -20,13 +20,8 @@
     <string name="onb_permission_button">Fotoğraf erişimine izin ver</string>
     <string name="onb_permission_denied">Fotoğraf erişimi olmadan bir şey gösterilemez.</string>
 
-    <string name="home_title">İnceleme</string>
-    <plurals name="photos_to_review">
-        <item quantity="one">İncelenecek %d fotoğraf</item>
-        <item quantity="other">İncelenecek %d fotoğraf</item>
-    </plurals>
     <string name="home_all_done_title">Hepsi tamam</string>
-    <string name="home_all_done_body">İncelenecek fotoğraf yok. Yenileri burada görünür.</string>
+    <string name="home_all_done_body">İncelenecek bir şey yok. Yeni fotoğraf ve videolar burada görünür.</string>
     <plurals name="new_photos_arrived">
         <item quantity="one">%d yeni fotoğraf</item>
         <item quantity="other">%d yeni fotoğraf</item>
@@ -63,25 +58,25 @@
     <string name="cd_photo">Fotoğraf, %1$s</string>
 
     <plurals name="msg_trashed">
-        <item quantity="one">%d fotoğraf çöpe taşındı</item>
-        <item quantity="other">%d fotoğraf çöpe taşındı</item>
+        <item quantity="one">%d dosya çöpe taşındı</item>
+        <item quantity="other">%d dosya çöpe taşındı</item>
     </plurals>
     <string name="msg_trash_cancelled">İptal edildi. Fotoğraflar beklemede.</string>
     <plurals name="msg_kept">
-        <item quantity="one">%d fotoğraf telefonda saklandı</item>
-        <item quantity="other">%d fotoğraf telefonda saklandı</item>
+        <item quantity="one">%d dosya telefonda saklandı</item>
+        <item quantity="other">%d dosya telefonda saklandı</item>
     </plurals>
     <plurals name="msg_backup_added">
-        <item quantity="one">%1$d fotoğraf %2$s albümüne eklendi</item>
-        <item quantity="other">%1$d fotoğraf %2$s albümüne eklendi</item>
+        <item quantity="one">%1$d dosya %2$s albümüne eklendi</item>
+        <item quantity="other">%1$d dosya %2$s albümüne eklendi</item>
     </plurals>
     <plurals name="msg_backup_already">
-        <item quantity="one">%d fotoğraf zaten albümdeydi</item>
-        <item quantity="other">%d fotoğraf zaten albümdeydi</item>
+        <item quantity="one">%d dosya zaten albümdeydi</item>
+        <item quantity="other">%d dosya zaten albümdeydi</item>
     </plurals>
     <plurals name="msg_backup_failed">
-        <item quantity="one">%d fotoğraf kopyalanamadı, listede kalıyor.</item>
-        <item quantity="other">%d fotoğraf kopyalanamadı, listede kalıyor.</item>
+        <item quantity="one">%d dosya kopyalanamadı, listede kalıyor.</item>
+        <item quantity="other">%d dosya kopyalanamadı, listede kalıyor.</item>
     </plurals>
     <string name="error_storage_full">Kopya için yeterli boş alan yok.</string>
     <string name="error_load">Fotoğraflar yüklenemedi.</string>
@@ -92,7 +87,7 @@
     <string name="settings_title">Ayarlar</string>
     <string name="settings_language">Dil</string>
     <string name="settings_reminder">Günlük hatırlatma</string>
-    <string name="settings_reminder_desc">Seçtiğin saatte yaklaşık günde bir kez, yalnızca bekleyen fotoğraf varsa.</string>
+    <string name="settings_reminder_desc">Her gün seçtiğin saatte, yalnızca bekleyen fotoğraf veya video varsa.</string>
     <string name="settings_reminder_time">Saat: %1$s</string>
     <string name="settings_reminder_change_time">Saati değiştir</string>
     <string name="settings_notif_denied">Bildirimlere izin verilmedi. Hatırlatma için uygulama ayarlarından izin ver.</string>
@@ -106,11 +101,11 @@
     <string name="access_none">Erişim yok</string>
 
     <string name="notif_channel_name">Günlük hatırlatma</string>
-    <string name="notif_channel_desc">İncelenecek yeni fotoğraf olduğunda haber verir.</string>
-    <string name="notif_title">İncelenecek fotoğraflar</string>
+    <string name="notif_channel_desc">İncelenecek fotoğraf ve video olduğunda haber verir.</string>
+    <string name="notif_title">Fotoğraflarını ayıklama zamanı</string>
     <plurals name="notif_text">
-        <item quantity="one">%d fotoğraf seni bekliyor</item>
-        <item quantity="other">%d fotoğraf seni bekliyor</item>
+        <item quantity="one">%d fotoğraf/video seni bekliyor</item>
+        <item quantity="other">%d fotoğraf/video seni bekliyor</item>
     </plurals>
 
     <string name="guide_title">Yedekleme kurulumu</string>
@@ -146,7 +141,7 @@
     <string name="period_yesterday">Dün</string>
     <string name="period_pick">Tarih seç</string>
     <string name="filter_all">Tümü</string>
-    <string name="empty_day">Bu tarihte fotoğraf yok.</string>
+    <string name="empty_day">Bu tarihte fotoğraf veya video yok.</string>
     <string name="period_pick_hint">Bir güne ya da ilk ve son güne dokun</string>
     <plurals name="photos_count">
         <item quantity="one">%d fotoğraf</item>
@@ -159,4 +154,25 @@
         <item quantity="other">Uygulama telefonda %1$d fotoğraf görüyor: %2$s – %3$s arası.</item>
     </plurals>
     <string name="diagnostics_title">Teknik bilgi (bunun ekran görüntüsünü bana gönder):</string>
+    <string name="filter_videos">Videolar</string>
+    <string name="summary_to_review">incelenecek</string>
+    <string name="summary_on_date">bu tarihte</string>
+    <string name="videos_missing_banner">Videolar henüz görünmüyor.</string>
+    <string name="videos_missing_action">Videoları göster</string>
+    <string name="cd_video">Video, %1$s</string>
+    <string name="viewer_play">Oynat</string>
+    <string name="reminder_title">Günlük hatırlatma</string>
+    <string name="reminder_sheet_desc">Bekleyen fotoğraf veya video varsa her gün bu saatte bildirim gelir.</string>
+    <string name="reminder_change_time">Başka saat seçmek için dokun</string>
+    <string name="reminder_enable">Hatırlatmayı aç: %1$s</string>
+    <string name="reminder_save">Kaydet: %1$s</string>
+    <string name="reminder_disable">Kapat</string>
+    <string name="reminder_try">Şimdi dene</string>
+    <string name="reminder_set_message">Hatırlatma her gün %1$s için kuruldu</string>
+    <string name="reminder_off_message">Hatırlatma kapatıldı</string>
+    <string name="notif_text_none">Şu an bekleyen yok. Hatırlatma böyle görünür.</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d video</item>
+    </plurals>
 </resources>

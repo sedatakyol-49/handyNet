@@ -1,5 +1,13 @@
 package app.phototriage.ui.viewer
 
+import android.content.Intent
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Surface
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import app.phototriage.media.Thumb
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -74,8 +82,10 @@ fun ViewerScreen(
     val currentId = ids.getOrNull(pager.currentPage.coerceAtMost(ids.size - 1))
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        val videos = remember(state.entries) { state.entries.filter { it.isVideo }.mapTo(HashSet()) { it.id } }
         HorizontalPager(state = pager, key = { ids[it] }, modifier = Modifier.fillMaxSize()) { page ->
-            ZoomableImage(uriFor(ids[page]))
+            val id = ids[page]
+            if (id in videos) VideoPage(uriFor(id)) else ZoomableImage(uriFor(id))
         }
         var meta by remember { mutableStateOf<MediaItem?>(null) }
         LaunchedEffect(currentId) { meta = currentId?.let { loadMeta(it) } }
@@ -116,6 +126,29 @@ fun ViewerScreen(
                     MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer,
                     enabled = !state.busy, modifier = Modifier.weight(1f), fit = fit,
                 ) { onBackup(id) }
+            }
+        }
+    }
+}
+
+/** A video: large preview; the play button opens the phone's own video player. */
+@Composable
+private fun VideoPage(uri: Uri) {
+    val context = LocalContext.current
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        AsyncImage(model = Thumb(uri), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        Surface(
+            onClick = {
+                val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                runCatching { context.startActivity(intent) }
+            },
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.6f),
+            contentColor = Color.White,
+            modifier = Modifier.size(84.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.viewer_play), modifier = Modifier.size(52.dp))
             }
         }
     }

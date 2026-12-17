@@ -35,7 +35,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class MediaStoreSourceTest {
-    class Row(val id: Long, val path: String, val added: Long, var trashed: Boolean = false)
+    class Row(val id: Long, val path: String, val added: Long, var trashed: Boolean = false, val video: Boolean = false)
 
     class PhoneLikeMediaProvider : ContentProvider() {
         override fun onCreate() = true
@@ -43,9 +43,13 @@ class MediaStoreSourceTest {
         override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, sort: String?): Cursor {
             val cols = projection ?: arrayOf(MediaColumns._ID)
             val single = uri.lastPathSegment?.toLongOrNull()
+            val videoTable = "video" in uri.pathSegments
             val visible = rows.filter { r ->
-                if (single != null) r.id == single // an item address also finds a trashed photo
-                else !r.trashed && (selection == null || r.id.toString() in args.orEmpty())
+                r.video == videoTable && if (single != null) {
+                    r.id == single // an item address also finds a trashed photo
+                } else {
+                    !r.trashed && (selection == null || r.id.toString() in args.orEmpty())
+                }
             }
             return MatrixCursor(cols).apply {
                 for (r in visible) addRow(cols.map { c -> value(r, c) })
@@ -61,6 +65,7 @@ class MediaStoreSourceTest {
             MediaColumns.DISPLAY_NAME -> "IMG_${r.id}.jpg"
             MediaColumns.MIME_TYPE -> "image/jpeg"
             MediaColumns.SIZE -> 1000L
+            MediaColumns.DURATION -> if (r.video) 7_000L else null
             else -> null
         }
 
@@ -114,6 +119,22 @@ class MediaStoreSourceTest {
 
         val repo = ReviewRepository(source, db, NoWriter, "app.phototriage")
         assertEquals(listOf(2L), repo.completeTrash(listOf(1L, 2L, 3L), confirmed = true))
+    }
+
+    @Test
+    fun photosAndVideos_comeFromTheirOwnTables_withTheirOwnAddresses() = runBlocking {
+        PhoneLikeMediaProvider.rows += Row(1, "DCIM/Camera/", 1_001)
+        PhoneLikeMediaProvider.rows += Row(2, "DCIM/Camera/", 1_002, video = true)
+        val entries = source.queryEntries(app.phototriage.media.MediaQueries.reviewSelection(
+            app.phototriage.media.ReviewWindow(emptyList(), ignoreDates = true), "app.phototriage",
+        ))
+        assertEquals(listOf(2L to true, 1L to false), entries.map { it.id to it.isVideo })
+        assertEquals("content://media/external/video/media/2", source.uriFor(2).toString())
+        assertEquals("content://media/external/images/media/1", source.uriFor(1).toString())
+        val items = source.loadItems(listOf(1, 2))
+        assertEquals(listOf(false, true), items.map { it.isVideo })
+        assertEquals(7_000L, items[1].durationMs)
+        assertEquals("content://media/external/video/media/2", items[1].uri.toString())
     }
 
     @Test

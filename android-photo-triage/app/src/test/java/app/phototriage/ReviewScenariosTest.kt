@@ -201,6 +201,30 @@ class ReviewScenariosTest {
     }
 
     @Test
+    fun videos_areListedWithPhotos_andCanBeTrashedOrPrepared() = runBlocking {
+        val photo = store.add("IMG_1.jpg", "DCIM/Camera/", today + 10)
+        val video = store.add("VID_1.mp4", "Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Video/", today + 20, video = true, durationMs = 65_000)
+        val clip = store.add("VID_2.mp4", "DCIM/Camera/", today + 30, video = true)
+
+        val group = repo.openGroup(window())
+        assertEquals(listOf(clip, video, photo), group.ids)
+        assertEquals(listOf(true, true, false), group.entries.map { it.isVideo })
+        assertEquals(SourceKind.WHATSAPP, group.entries[1].source)
+        val item = store.loadItems(listOf(video)).single()
+        assertTrue(item.isVideo)
+        assertEquals(65_000L, item.durationMs)
+
+        // Trash a video like a photo.
+        store.trash(listOf(clip))
+        assertEquals(listOf(clip), repo.completeTrash(listOf(clip), confirmed = true))
+        // Prepare a video for backup: the copy is a video too and never shows up for review.
+        val outcome = repo.prepareBackup(listOf(video))
+        assertEquals(listOf(video), outcome.added)
+        assertEquals(1, store.count(MediaQueries.BACKUP_RELATIVE_PATH))
+        assertEquals(listOf(photo), repo.openGroup(window()).ids)
+    }
+
+    @Test
     fun sameItemPreparedTwice_isCopiedOnce() = runBlocking {
         val id = store.add("IMG_1.jpg", "DCIM/Camera/", today + 5)
 

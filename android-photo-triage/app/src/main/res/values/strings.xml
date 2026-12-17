@@ -27,13 +27,8 @@
     <string name="onb_permission_denied">Without photo access nothing can be shown.</string>
 
     <!-- Review (home) -->
-    <string name="home_title">Review</string>
-    <plurals name="photos_to_review">
-        <item quantity="one">%d photo to review</item>
-        <item quantity="other">%d photos to review</item>
-    </plurals>
     <string name="home_all_done_title">All done</string>
-    <string name="home_all_done_body">No photos to review. New ones show up here.</string>
+    <string name="home_all_done_body">Nothing to review. New photos and videos show up here.</string>
     <plurals name="new_photos_arrived">
         <item quantity="one">%d new photo</item>
         <item quantity="other">%d new photos</item>
@@ -71,25 +66,25 @@
 
     <!-- Results and errors -->
     <plurals name="msg_trashed">
-        <item quantity="one">%d photo moved to trash</item>
-        <item quantity="other">%d photos moved to trash</item>
+        <item quantity="one">%d item moved to trash</item>
+        <item quantity="other">%d items moved to trash</item>
     </plurals>
     <string name="msg_trash_cancelled">Cancelled. The photos are still waiting.</string>
     <plurals name="msg_kept">
-        <item quantity="one">%d photo kept on phone</item>
-        <item quantity="other">%d photos kept on phone</item>
+        <item quantity="one">%d item kept on phone</item>
+        <item quantity="other">%d items kept on phone</item>
     </plurals>
     <plurals name="msg_backup_added">
-        <item quantity="one">%1$d photo added to the “%2$s” album</item>
-        <item quantity="other">%1$d photos added to the “%2$s” album</item>
+        <item quantity="one">%1$d item added to the “%2$s” album</item>
+        <item quantity="other">%1$d items added to the “%2$s” album</item>
     </plurals>
     <plurals name="msg_backup_already">
-        <item quantity="one">%d photo was already in the album</item>
-        <item quantity="other">%d photos were already in the album</item>
+        <item quantity="one">%d item was already in the album</item>
+        <item quantity="other">%d items were already in the album</item>
     </plurals>
     <plurals name="msg_backup_failed">
-        <item quantity="one">%d photo could not be copied and stays in the list.</item>
-        <item quantity="other">%d photos could not be copied and stay in the list.</item>
+        <item quantity="one">%d item could not be copied and stays in the list.</item>
+        <item quantity="other">%d items could not be copied and stay in the list.</item>
     </plurals>
     <string name="error_storage_full">Not enough free storage for the copy.</string>
     <string name="error_load">Photos could not be loaded.</string>
@@ -102,7 +97,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_language">Language</string>
     <string name="settings_reminder">Daily reminder</string>
-    <string name="settings_reminder_desc">About once a day at the chosen time, only when photos are waiting.</string>
+    <string name="settings_reminder_desc">Every day at the chosen time, only when photos or videos are waiting.</string>
     <string name="settings_reminder_time">Time: %1$s</string>
     <string name="settings_reminder_change_time">Change time</string>
     <string name="settings_notif_denied">Notifications are not allowed. Allow them in the app settings to get reminders.</string>
@@ -117,11 +112,11 @@
 
     <!-- Notification -->
     <string name="notif_channel_name">Daily reminder</string>
-    <string name="notif_channel_desc">Tells you when new photos are waiting for review.</string>
-    <string name="notif_title">Photos to review</string>
+    <string name="notif_channel_desc">Tells you when photos and videos are waiting for review.</string>
+    <string name="notif_title">Time to sort your photos</string>
     <plurals name="notif_text">
-        <item quantity="one">%d photo is waiting for you</item>
-        <item quantity="other">%d photos are waiting for you</item>
+        <item quantity="one">%d photo or video is waiting</item>
+        <item quantity="other">%d photos and videos are waiting</item>
     </plurals>
 
     <!-- Backup guide -->
@@ -158,7 +153,7 @@
     <string name="period_yesterday">Yesterday</string>
     <string name="period_pick">Pick date</string>
     <string name="filter_all">All</string>
-    <string name="empty_day">No photos on this date.</string>
+    <string name="empty_day">No photos or videos on this date.</string>
     <string name="period_pick_hint">Tap one day, or a first and a last day</string>
     <plurals name="photos_count">
         <item quantity="one">%d photo</item>
@@ -171,4 +166,25 @@
         <item quantity="other">This app sees %1$d photos on the phone, from %2$s to %3$s.</item>
     </plurals>
     <string name="diagnostics_title">Technical info (send me a screenshot of this):</string>
+    <string name="filter_videos">Videos</string>
+    <string name="summary_to_review">to review</string>
+    <string name="summary_on_date">on this date</string>
+    <string name="videos_missing_banner">Videos are not shown yet.</string>
+    <string name="videos_missing_action">Show videos</string>
+    <string name="cd_video">Video, %1$s</string>
+    <string name="viewer_play">Play</string>
+    <string name="reminder_title">Daily reminder</string>
+    <string name="reminder_sheet_desc">A notification at this time every day, when photos or videos are waiting.</string>
+    <string name="reminder_change_time">Tap to choose another time</string>
+    <string name="reminder_enable">Remind me at %1$s</string>
+    <string name="reminder_save">Save: %1$s</string>
+    <string name="reminder_disable">Turn off</string>
+    <string name="reminder_try">Try now</string>
+    <string name="reminder_set_message">Reminder set for %1$s every day</string>
+    <string name="reminder_off_message">Reminder turned off</string>
+    <string name="notif_text_none">Nothing is waiting right now. This is how the reminder looks.</string>
+    <plurals name="videos_count">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
 </resources>

@@ -17,6 +17,13 @@ import app.phototriage.review.Period
 import app.phototriage.ui.formatEpochDay
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Notifications
+import app.phototriage.ui.formatDuration
+import app.phototriage.ui.sourceIcon
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.Box
@@ -116,6 +123,8 @@ open class ReviewActions {
     open fun openGuide() {}
     open fun setPeriod(period: Period) {}
     open fun setSource(source: SourceKind?) {}
+    open fun setVideosOnly() {}
+    open fun openReminder() {}
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,6 +134,8 @@ fun ReviewContent(
     items: LazyPagingItems<MediaItem>,
     actions: ReviewActions,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** "20:00" when the daily reminder is on, null when off. */
+    reminderTime: String? = null,
     thumbnail: @Composable (MediaItem, Modifier) -> Unit = { item, m ->
         AsyncImage(model = Thumb(item.uri), contentDescription = null, contentScale = ContentScale.Crop, modifier = m)
     },
@@ -133,11 +144,17 @@ fun ReviewContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.home_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = {
+                    Text(
+                        stringResource(R.string.app_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
                 actions = {
-                    IconButton(onClick = actions::openGuide) {
-                        Icon(AppIcons.Backup, contentDescription = stringResource(R.string.settings_backup_guide))
-                    }
+                    // The backup guide is in the settings; the top bar keeps room for the title.
+                    ReminderPill(reminderTime, actions::openReminder)
                     IconButton(onClick = actions::openSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.action_settings))
                     }
@@ -202,8 +219,9 @@ private fun ReviewGrid(
         columns = GridCells.Adaptive(104.dp),
         state = gridState,
         modifier = Modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "header") { Header(state, actions) }
         if (state.loading) {
@@ -244,7 +262,7 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
         is Period.Day -> period.epochDay.takeIf { it != today && it != today - 1 }?.let { it to it }
         Period.New -> null
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 1) Which day?
         ChipRow {
             Chip(stringResource(R.string.period_new), period == Period.New) { actions.setPeriod(Period.New) }
@@ -260,26 +278,24 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
                 icon = Icons.Outlined.DateRange,
             ) { pickDate = true }
         }
-        if (!state.loading) {
-            val n = state.entries.size
-            Text(
-                pluralStringResource(if (period == Period.New) R.plurals.photos_to_review else R.plurals.photos_count, n, n),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+        if (!state.loading && state.entries.isNotEmpty()) {
+            SummaryCard(state)
             // 2) From where?
-            val counts = state.sourceCounts
-            if (counts.isNotEmpty()) {
-                ChipRow {
-                    Chip("${stringResource(R.string.filter_all)} $n", state.sourceFilter == null) { actions.setSource(null) }
-                    counts.forEach { (kind, count) ->
-                        Chip("${sourceLabel(kind)} $count", state.sourceFilter == kind) { actions.setSource(kind) }
+            ChipRow {
+                Chip("${stringResource(R.string.filter_all)} ${state.entries.size}", state.sourceFilter == null && !state.videosOnly) {
+                    actions.setSource(null)
+                }
+                if (state.videoCount > 0) {
+                    Chip("${stringResource(R.string.filter_videos)} ${state.videoCount}", state.videosOnly, AppIcons.Video) {
+                        actions.setVideosOnly()
                     }
+                }
+                state.sourceCounts.forEach { (kind, count) ->
+                    Chip("${sourceLabel(kind)} $count", state.sourceFilter == kind, sourceIcon(kind)) { actions.setSource(kind) }
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.access == AccessLevel.PARTIAL) {
                 Banner(
                     text = stringResource(R.string.partial_banner),
@@ -287,6 +303,14 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
                     onAction = actions::requestAccess,
                     container = MaterialTheme.colorScheme.tertiaryContainer,
                     stacked = true,
+                )
+            }
+            if (state.videosMissing) {
+                Banner(
+                    text = stringResource(R.string.videos_missing_banner),
+                    action = stringResource(R.string.videos_missing_action),
+                    onAction = actions::requestAccess,
+                    container = MaterialTheme.colorScheme.tertiaryContainer,
                 )
             }
             if (state.newCount > 0) {
@@ -336,10 +360,67 @@ private fun Header(state: ReviewUiState, actions: ReviewActions) {
     }
 }
 
+/** Big count of what is waiting, with the photo / video split. */
+@Composable
+private fun SummaryCard(state: ReviewUiState) {
+    val n = state.entries.size
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+    ) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                n.toString(),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+            Spacer(Modifier.size(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(if (state.period == Period.New) R.string.summary_to_review else R.string.summary_on_date),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                val parts = buildList {
+                    if (state.photoCount > 0) add(pluralStringResource(R.plurals.photos_count, state.photoCount, state.photoCount))
+                    if (state.videoCount > 0) add(pluralStringResource(R.plurals.videos_count, state.videoCount, state.videoCount))
+                }
+                Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** Bell in the top bar; shows the time when the daily reminder is on. */
+@Composable
+private fun ReminderPill(time: String?, onClick: () -> Unit) {
+    val cd = stringResource(R.string.reminder_title)
+    if (time == null) {
+        IconButton(onClick = onClick) { Icon(Icons.Outlined.Notifications, contentDescription = cd) }
+    } else {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(end = 4.dp).semantics { contentDescription = "$cd $time" },
+        ) {
+            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(4.dp))
+                Text(time, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChipRow(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
@@ -445,11 +526,15 @@ private fun PhotoCell(
 ) {
     val haptics = LocalHapticFeedback.current
     val label = sourceLabel(item.source)
-    val cd = stringResource(R.string.cd_photo, label)
+    val cd = stringResource(if (item.isVideo) R.string.cd_video else R.string.cd_photo, label)
     val selectedCd = stringResource(R.string.cd_selected)
+    val inset by animateDpAsState(if (selected) 6.dp else 0.dp, label = "inset")
+    val primary = MaterialTheme.colorScheme.primary
     Box(
         Modifier
             .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
             .semantics {
                 contentDescription = if (selected) "$cd, $selectedCd" else cd
                 this.selected = selected
@@ -459,20 +544,47 @@ private fun PhotoCell(
                 onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() },
             ),
     ) {
-        thumbnail(item, Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
-        if (selected) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
-        Text(
-            label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = Color.White,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(4.dp)
-                .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
-                .padding(horizontal = 4.dp, vertical = 1.dp),
+        thumbnail(
+            item,
+            Modifier.fillMaxSize().padding(inset).clip(RoundedCornerShape(if (selected) 8.dp else 12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         )
+        if (selected) Box(Modifier.fillMaxSize().border(3.dp, primary, RoundedCornerShape(12.dp)))
+        // Source, bottom left.
+        Row(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(start = 4.dp + inset, bottom = 4.dp + inset, end = 4.dp + inset)
+                .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(sourceIcon(item.source), contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+            Spacer(Modifier.size(3.dp))
+            Text(
+                label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = Color.White,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        // Video: play mark and length, top left (the selection circle is top right).
+        if (item.isVideo) {
+            Row(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 6.dp + inset, top = 6.dp + inset)
+                    .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    .padding(start = 2.dp, end = 6.dp, top = 1.dp, bottom = 1.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                if (item.durationMs > 0) {
+                    Text(formatDuration(item.durationMs), color = Color.White, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+        }
         // The circle is always there: tap it to select, no long-press needed.
         Box(
             Modifier.align(Alignment.TopEnd).size(44.dp).clip(CircleShape).clickable(onClick = onToggle),
@@ -481,7 +593,7 @@ private fun PhotoCell(
             if (selected) {
                 Icon(
                     Icons.Filled.CheckCircle, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = primary,
                     modifier = Modifier.size(26.dp).background(Color.White, CircleShape),
                 )
             } else {

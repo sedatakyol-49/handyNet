@@ -15,8 +15,11 @@ Uygulama kendisi hiçbir şeyi buluta yüklemez. Yüklemeyi telefonundaki yedekl
 - Kotlin + Jetpack Compose, en düşük Android 11 (API 30), hedef Android 15 (API 35).
 - Diller: Türkçe, Almanca, İngilizce. İlk açılışta telefonun dili kullanılır; başka bir dilde
   telefon İngilizce açılır. Ayarlar → Dil: “Sistem dili”, “Türkçe”, “Deutsch”, “English”.
-- İzinler: yalnızca fotoğraf okuma (Android 14+'te kısmi erişim desteklenir) ve hatırlatmayı
-  açtığında bildirim izni. Root, erişilebilirlik servisi veya tüm dosyalara erişim izni istenmez.
+- İzinler: fotoğraf ve video okuma (Android 14+'te kısmi erişim desteklenir), hatırlatmayı
+  açtığında bildirim izni, hatırlatmanın tam saatinde gelmesi için alarm izni (`USE_EXACT_ALARM`,
+  Android 11–12'de `SCHEDULE_EXACT_ALARM`) ve telefon yeniden başlayınca alarmı tekrar kurmak için
+  `RECEIVE_BOOT_COMPLETED`. Root, erişilebilirlik servisi veya tüm dosyalara erişim izni istenmez.
+  Not: Google Play'de yayınlanacaksa `USE_EXACT_ALARM` Play politikasına göre gözden geçirilmeli.
 
 ## Nasıl çalışır
 
@@ -28,8 +31,13 @@ Ana ekranda iki satır düğme var:
    "Yeni" yalnızca karar verilmemiş, kurulumdan sonra eklenenleri gösterir (`DATE_ADDED`).
    “Yeni”, kurulum gününden beri eklenen ve henüz karar verilmemiş her şeyi gösterir; uygulamayı
    birkaç gün açmazsan o günlerin fotoğrafları burada birikir.
-2. **Kaynak:** `Tümü 28 · Kamera 9 · WhatsApp 12 · Ekran Görüntüleri 4 · İndirilenler 2 · Diğer 1`.
-   Dokununca yalnızca o kaynağın fotoğrafları görünür. Her küçük resmin altında da kaynağı yazar.
+2. **Kaynak:** `Tümü 28 · Videolar 3 · Kamera 9 · WhatsApp 12 · Ekran Görüntüleri 4 · İndirilenler 2 · Diğer 1`.
+   Dokununca yalnızca o kaynağın (veya yalnızca videoların) dosyaları görünür. Her küçük resmin
+   altında kaynağı yazar; videolarda sol üstte ▶ ve süresi görünür.
+
+Videolar fotoğraflarla aynı listede: çöpe atılabilir, telefonda saklanabilir, yedek albümüne
+kopyalanabilir. Videoya dokununca büyük önizleme açılır; ▶ telefonun kendi video oynatıcısını açar.
+Önceki sürümden güncelleyenlerde video izni yoksa ana ekranda “Videoları göster” bandı çıkar.
 
 Fotoğrafın köşesindeki daireye dokunarak seç, alttaki üç düğmeden birine bas. Fotoğrafın kendisine
 dokununca büyür. “Kalanları telefonda sakla” o an ekranda listelenenlerin kalanına uygulanır.
@@ -45,8 +53,12 @@ dokununca büyür. “Kalanları telefonda sakla” o an ekranda listelenenlerin
   fotoğraf `IMG.jpg` ve `IMG (2).jpg` olarak saklanır. Yarım kalan kopya silinir, öğe listede kalır
   ve “Tekrar dene” ile yeniden denenebilir. Başarı mesajı “… Yedeklenecekler albümüne eklendi”dir,
   asla “Buluta yedeklendi” değildir.
-- **Hatırlatma:** Ayarlar'dan açılır. Seçilen saatte yaklaşık günde bir (WorkManager) çalışır.
-  Bekleyen fotoğraf yoksa bildirim gönderilmez.
+- **Hatırlatma:** Ana ekranın sağ üstündeki 🔔 ile açılır: tek dokunuşla 08:00 · 12:00 · 18:00 ·
+  20:00 · 21:00 · 22:00 seçilir ya da büyük saate dokunup istenen saat girilir. Açıkken zil yerinde
+  saat görünür (“🔔 20:00”). Seçilen saatte tam alarm (`AlarmManager.setExactAndAllowWhileIdle`)
+  kurulur; çalınca ertesi günün alarmı kurulur. Bildirim yüksek önemli kanaldan ekranın üstünde
+  açılır. Bekleyen fotoğraf veya video yoksa bildirim gönderilmez. “Şimdi dene” bildirimi hemen
+  gösterir. Telefon yeniden başlayınca, saat veya saat dilimi değişince alarm yeniden kurulur.
 - **Performans:** Liste 60'lık sayfalarla (Paging 3) yüklenir. Izgarada MediaStore küçük resimleri
   (`loadThumbnail`) kullanılır. Ekran boyutundaki büyük görsel yalnızca fotoğrafa dokununca açılır.
 
@@ -87,8 +99,8 @@ Görüntüler `app/build/outputs/roborazzi/` klasörüne yazılır.
    yükle” izni ver (Ayarlar → Uygulamalar → ⋮ → Özel erişim → Bilinmeyen uygulamaları yükle).
 4. Google Play Protect uyarı verirse “Daha fazla ayrıntı” → “Yine de yükle”yi seç.
 5. Uygulamayı aç (adı Türkçe telefonda **Foto Ayıkla**). Fotoğraf erişimine izin ver.
-6. İsteğe bağlı: Hatırlatmaların gecikmemesi için Ayarlar → Pil → Arka plan kullanım sınırları
-   bölümünde uygulamayı “Asla uyuyan uygulamalar”a ekle.
+6. İsteğe bağlı: Samsung'un pil tasarrufu hatırlatmayı engellerse Ayarlar → Pil → Arka plan
+   kullanım sınırları bölümünde uygulamayı “Asla uyuyan uygulamalar”a ekle.
 
 Bilgisayardan USB hata ayıklama ile de kurulabilir:
 
@@ -116,7 +128,7 @@ Yedekleme kurulumu ekranı (sağ üstteki bulut simgesi) bu adımları gösterir
 ## Yapılan doğrulamalar
 
 Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectric ile yapıldı.
-`./gradlew testDebugUnitTest`: **95 test, 0 hata**.
+`./gradlew testDebugUnitTest`: **123 test, 0 hata**.
 
 - `ReviewScenariosTest` (15, tarih aralığı ve çekim tarihine göre bulma dahil; tarih seçince o günün fotoğraflarının kaynaklarıyla listelenmesi dahil): gerçek MediaStore sütun adlarıyla kurulmuş bir SQLite tablosunda
   uygulamanın gerçek sorgu, karar ve yedekleme mantığı çalıştırılır:
@@ -130,13 +142,22 @@ Bu ortamda emülatör (KVM) olmadığı için doğrulama JVM üzerinde Robolectr
     adlarla saklanıyor; albümdeki dosyalar listeye girmiyor; başarısız kopya listede kalıyor ve
     yeniden denenebiliyor.
   - “Kalanları sakla” yalnızca açık gruba uygulanıyor, o sırada gelen fotoğraf bekliyor.
+  - Videolar fotoğraflarla aynı listede, süreleriyle; video çöpe atılabiliyor ve yedek albümüne
+    kopyalanabiliyor.
+- `MediaStoreSourceTest`: gerçek `MediaStoreSource`, telefon gibi davranan bir sağlayıcıyla
+  (liste çöptekileri gizler, tek öğe adresi çöptekini de bulur): seçilenlerin hepsi çöpe atılınca
+  hepsi sayılıyor; fotoğraf ve videolar kendi tablolarından, kendi adresleriyle geliyor.
+- `ReminderTest`: 19:30'da açılan 20:00 hatırlatması bugün 20:00'ye, 20:00'den sonra açılan yarına
+  tam alarm kuruyor; kapatınca alarm siliniyor; alarm çalınca bekleyen varsa yüksek önemli bildirim
+  gösteriyor ve ertesi günün alarmını kuruyor, yoksa sessiz kalıyor.
 - `AppFlowTest`: gerçek `MainActivity`, Türkçe telefonda tek sayfalık ilk açılış → izin →
-  inceleme ekranı → tarih düğmesi → ayarlar.
+  inceleme ekranı → tarih düğmesi → 🔔 → 21:00 → hatırlatma açık, alarm 21:00'de → ayarlar.
 - `LanguageSwitchTest` (Android 11 ve 12L): Türkçe telefonda Deutsch ve English seçilince ekran
   hemen değişiyor, yeniden açılışta dil korunuyor, inceleme ayarları değişmiyor, “Sistem dili”
   telefonun diline dönüyor.
 - `LocalizationTest`: üç dilin tamamlığı, çoğul metinler, desteklenmeyen dilde İngilizce.
-- `ScreenshotTest` (50): ilk açılış, ana ekran, çoklu seçim, büyük görüntü ve yedekleme rehberi; tr/de/en,
+- `ScreenshotTest` (70): ilk açılış, ana ekran (videolu, hatırlatmalı), çoklu seçim, hatırlatma
+  penceresi, büyük görüntü ve yedekleme rehberi; tr/de/en,
   320 dp ve 360 dp genişlik, yazı boyutu 1.0 ve 1.3. Test, kesilen (üç noktalı) veya kelimenin
   ortasından bölünen her metinde başarısız olur. Örnek görüntüler: `docs/screenshots/`.
 
@@ -150,7 +171,10 @@ Aşağıdakiler kodda var ama gerçek bir Samsung telefonda denenmedi:
 - Android 14 kısmi erişim seçicisi ve “Seçimi genişlet”.
 - `Pictures/Yedeklenecekler` albümüne gerçek kopyalama ve Google Fotoğraflar / OneDrive'ın bu
   klasörü listelemesi.
-- Hatırlatmanın zamanlaması (WorkManager; Samsung pil optimizasyonu geciktirebilir).
+- Hatırlatmanın gerçek telefonda tam saatinde çalması (tam alarm; Samsung'un pil tasarrufu yine de
+  etkileyebilir) ve bildirimin ekranın üstünde açılması.
+- Videoların gerçek telefonda listelenmesi, küçük resimleri, sistem oynatıcısında açılması ve
+  yedek albümüne kopyalanması.
 - Android 13+ cihazlarda dil değişikliğinin sistem tarafından uygulanması (testler Android 11/12L'de).
 - Ekran görüntüleri Roboto yazı tipiyle üretildi; Samsung'un yazı tipi biraz daha geniş olabilir.
   Bu yüzden 1.3 yazı boyutu da test edildi ve karar düğmeleri gerektiğinde metni birlikte küçültür.

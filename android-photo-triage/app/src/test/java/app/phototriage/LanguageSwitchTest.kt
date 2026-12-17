@@ -52,7 +52,7 @@ class LanguageSwitchTest {
     fun switchLanguage_updatesAtOnce_keepsSettings_andSurvivesRestart() {
         val baselineBefore = app.settings.current.baselineStartSec
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("İncelenecek 0 fotoğraf") // phone language (Turkish)
+            waitFor("Yeni") // phone language (Turkish)
             compose.onNodeWithContentDescription("Ayarlar").performClick()
             compose.onNodeWithText("Deutsch").performClick()
             waitFor("Sprache") // same screen, now German
@@ -66,7 +66,7 @@ class LanguageSwitchTest {
 
         // Next start: still English.
         ActivityScenario.launch(MainActivity::class.java).use {
-            waitFor("0 photos to review")
+            waitFor("New")
             compose.onNodeWithContentDescription("Settings").performClick()
             compose.onNodeWithText("System language").performClick()
             waitFor("Dil") // back to the phone language

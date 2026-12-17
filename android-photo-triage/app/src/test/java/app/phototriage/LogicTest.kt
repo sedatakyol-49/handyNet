@@ -25,11 +25,29 @@ class LogicTest {
     @Test
     fun permissions_perAndroidVersion() {
         assertArrayEquals(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), PhotoAccess.permissionsToRequest(30))
-        assertArrayEquals(arrayOf(Manifest.permission.READ_MEDIA_IMAGES), PhotoAccess.permissionsToRequest(33))
         assertArrayEquals(
-            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED),
+            arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
+            PhotoAccess.permissionsToRequest(33),
+        )
+        assertArrayEquals(
+            arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VIDEO,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+            ),
             PhotoAccess.permissionsToRequest(34),
         )
+    }
+
+    @Test
+    fun videosMissing_onlyWhenPhotosAreAllowedButVideosNot() {
+        val photosOnly = setOf(Manifest.permission.READ_MEDIA_IMAGES)
+        assertTrue(PhotoAccess.videosMissing(34) { it in photosOnly })
+        assertFalse(PhotoAccess.videosMissing(34) { it in photosOnly + Manifest.permission.READ_MEDIA_VIDEO })
+        // Partial access: the picked videos are visible already.
+        assertFalse(PhotoAccess.videosMissing(34) { it == Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED })
+        // Android 11–12: one storage permission covers both.
+        assertFalse(PhotoAccess.videosMissing(30) { it == Manifest.permission.READ_EXTERNAL_STORAGE })
     }
 
     @Test

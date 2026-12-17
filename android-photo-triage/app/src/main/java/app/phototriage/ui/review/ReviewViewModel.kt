@@ -63,6 +63,10 @@ data class ReviewUiState(
     val entries: List<MediaEntry> = emptyList(),
     /** null = all sources. */
     val sourceFilter: SourceKind? = null,
+    /** Only videos are shown (any source). */
+    val videosOnly: Boolean = false,
+    /** All photos are visible but videos are not allowed yet. */
+    val videosMissing: Boolean = false,
     /** Ids shown right now (entries narrowed by [sourceFilter]), in display order. */
     val remaining: List<Long> = emptyList(),
     val newCount: Int = 0,
@@ -79,6 +83,8 @@ data class ReviewUiState(
     /** Photo count per source, only sources that have photos, in a fixed order. */
     val sourceCounts: List<Pair<SourceKind, Int>>
         get() = SourceKind.entries.mapNotNull { k -> entries.count { it.source == k }.takeIf { it > 0 }?.let { k to it } }
+    val videoCount: Int get() = entries.count { it.isVideo }
+    val photoCount: Int get() = entries.size - videoCount
 }
 
 /** Pages the metadata of the group's ids from MediaStore, 60 at a time. */
@@ -113,7 +119,7 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
     private val settings = app.settings
     private val source = app.mediaSource
 
-    private val _state = MutableStateFlow(ReviewUiState(access = PhotoAccess.level(app)))
+    private val _state = MutableStateFlow(ReviewUiState(access = PhotoAccess.level(app), videosMissing = PhotoAccess.videosMissing(app)))
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
 
     private val _messages = Channel<UiMessage>(Channel.BUFFERED)
@@ -151,18 +157,28 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
     /** A date button was tapped: list that day's photos. */
     fun setPeriod(period: Period) {
         if (period == _state.value.period && !_state.value.loading) return
-        _state.update { it.copy(period = period, sourceFilter = null) }
+        _state.update { it.copy(period = period, sourceFilter = null, videosOnly = false) }
         openGroup()
     }
 
     /** A source button was tapped (null = all). */
-    fun setSourceFilter(source: SourceKind?) = setEntries(_state.value.entries, source)
+    fun setSourceFilter(source: SourceKind?) {
+        _state.update { it.copy(videosOnly = false) }
+        setEntries(_state.value.entries, source)
+    }
+
+    /** The "Videos" button was tapped. */
+    fun setVideosOnly() {
+        _state.update { it.copy(videosOnly = true) }
+        setEntries(_state.value.entries, null)
+    }
 
     /** Re-reads permissions (after the permission dialog or returning from settings). */
     fun refreshAccess() {
         val level = PhotoAccess.level(app)
-        if (level != _state.value.access) {
-            _state.update { it.copy(access = level) }
+        val videosMissing = PhotoAccess.videosMissing(app)
+        if (level != _state.value.access || videosMissing != _state.value.videosMissing) {
+            _state.update { it.copy(access = level, videosMissing = videosMissing) }
             openGroup()
         }
     }
@@ -216,12 +232,21 @@ class ReviewViewModel(private val app: PhotoTriageApp) : ViewModel() {
     }
 
     private fun setEntries(entries: List<MediaEntry>, wanted: SourceKind? = _state.value.sourceFilter) {
-        // A source that ran empty falls back to "all".
+        // A source (or "videos") that ran empty falls back to "all".
         val filter = wanted?.takeIf { k -> entries.any { it.source == k } }
-        val ids = (if (filter == null) entries else entries.filter { it.source == filter }).map { it.id }
+        val videosOnly = _state.value.videosOnly && filter == null && entries.any { it.isVideo }
+        val shown = when {
+            videosOnly -> entries.filter { it.isVideo }
+            filter != null -> entries.filter { it.source == filter }
+            else -> entries
+        }
+        val ids = shown.map { it.id }
         val idSet = ids.toHashSet()
         _state.update { s ->
-            s.copy(entries = entries, sourceFilter = filter, remaining = ids, selection = s.selection.filterTo(HashSet()) { it in idSet })
+            s.copy(
+                entries = entries, sourceFilter = filter, videosOnly = videosOnly, remaining = ids,
+                selection = s.selection.filterTo(HashSet()) { it in idSet },
+            )
         }
         currentPagingSource?.invalidate()
     }
